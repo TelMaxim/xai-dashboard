@@ -16,6 +16,7 @@ celery_app = Celery(
         "app.tasks.stability_task",
         "app.tasks.sanity_task",
         "app.tasks.global_shap_task",
+        "app.tasks.image_faithfulness_task",
     ],
 )
 

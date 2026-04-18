@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { extractError, pollTask, submitImage } from '../services/api'
-import type { ImageResult, TaskState } from '../services/api'
+import Plot from 'react-plotly.js'
+import { extractError, pollTask, submitImage, submitImageFaithfulness } from '../services/api'
+import type { ImageFaithfulnessResult, ImageResult, TaskState } from '../services/api'
 
 type CAMMethod = 'gradcam' | 'gradcam_pp' | 'guided_bp'
 type LayerChoice = 'layer1' | 'layer2' | 'layer3' | 'layer4'
@@ -51,6 +52,14 @@ export default function ImageTab() {
   const [camLayer, setCamLayer] = useState<LayerChoice>('layer4')
   const [opacity, setOpacity] = useState(0.6)
 
+  // ── Faithfulness state ───────────────────────────────────────────────────────
+  const [faithBaseline, setFaithBaseline] = useState<'zero' | 'mean' | 'gaussian_blur'>('zero')
+  const [faithResult, setFaithResult] = useState<ImageFaithfulnessResult | null>(null)
+  const [faithLoading, setFaithLoading] = useState(false)
+  const [faithError, setFaithError] = useState<string | null>(null)
+  const [faithTaskId, setFaithTaskId] = useState<string | null>(null)
+  const faithPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
   // ── Polling loop ────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!taskId) return
@@ -91,6 +100,51 @@ export default function ImageTab() {
       if (pollRef.current) clearInterval(pollRef.current)
     }
   }, [taskId])
+
+  // ── Faithfulness polling ──────────────────────────────────────────────────
+  useEffect(() => {
+    if (!faithTaskId) return
+
+    faithPollRef.current = setInterval(async () => {
+      try {
+        const status = await pollTask(faithTaskId)
+        if (status.status === 'SUCCESS') {
+          clearInterval(faithPollRef.current!)
+          setFaithResult(status.result as ImageFaithfulnessResult)
+          setFaithTaskId(null)
+          setFaithLoading(false)
+        } else if (status.status === 'FAILURE') {
+          clearInterval(faithPollRef.current!)
+          setFaithError(status.error ?? 'Faithfulness computation failed')
+          setFaithTaskId(null)
+          setFaithLoading(false)
+        }
+      } catch (err) {
+        clearInterval(faithPollRef.current!)
+        setFaithError(extractError(err))
+        setFaithTaskId(null)
+        setFaithLoading(false)
+      }
+    }, 2000)
+
+    return () => {
+      if (faithPollRef.current) clearInterval(faithPollRef.current)
+    }
+  }, [faithTaskId])
+
+  async function runFaithfulness() {
+    if (!file) return
+    setFaithLoading(true)
+    setFaithError(null)
+    setFaithResult(null)
+    try {
+      const submit = await submitImageFaithfulness(file, camMethod, camLayer, faithBaseline, 50)
+      setFaithTaskId(submit.task_id)
+    } catch (err) {
+      setFaithError(extractError(err))
+      setFaithLoading(false)
+    }
+  }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -337,6 +391,110 @@ export default function ImageTab() {
               Target layer: <code className="font-mono">{result.layer}[-1]</code> of ResNet18.
               Use the opacity slider to blend the heatmap with the original.
             </p>
+          </div>
+
+          {/* Faithfulness card */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
+            <h2 className="text-base font-semibold text-gray-800">Insertion / Deletion Faithfulness</h2>
+            <p className="text-xs text-gray-400">
+              Pixels are revealed (insertion) or masked (deletion) in order of attribution importance.
+              A faithful explanation has high insertion AUC and low deletion AUC.
+            </p>
+
+            {/* Controls */}
+            <div className="flex flex-wrap gap-4 items-center">
+              <div>
+                <p className="text-xs font-medium text-gray-500 mb-1.5">Baseline</p>
+                <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                  {(['zero', 'mean', 'gaussian_blur'] as const).map((b) => (
+                    <button
+                      key={b}
+                      onClick={() => setFaithBaseline(b)}
+                      className={`px-3 py-1.5 text-sm font-medium transition-colors ${
+                        faithBaseline === b ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
+                      }`}
+                    >
+                      {b === 'zero' ? 'Black' : b === 'mean' ? 'ImageNet mean' : 'Blur'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                disabled={faithLoading}
+                onClick={runFaithfulness}
+                className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg
+                           disabled:opacity-40 hover:bg-indigo-700 transition-colors self-end"
+              >
+                {faithLoading ? (
+                  <>
+                    <Spinner />
+                    Computing…
+                  </>
+                ) : (
+                  'Run Faithfulness'
+                )}
+              </button>
+            </div>
+
+            {faithError && (
+              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+                <span className="font-semibold">Error: </span>{faithError}
+              </div>
+            )}
+
+            {faithResult && (
+              <>
+                {/* AUC summary */}
+                <div className="flex flex-wrap gap-8">
+                  <div>
+                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Insertion AUC</p>
+                    <p className="text-2xl font-bold text-green-600 mt-1">{faithResult.insertion_auc.toFixed(4)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Deletion AUC</p>
+                    <p className="text-2xl font-bold text-red-500 mt-1">{faithResult.deletion_auc.toFixed(4)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Baseline</p>
+                    <p className="text-2xl font-bold text-gray-800 mt-1">{faithResult.baseline}</p>
+                  </div>
+                </div>
+
+                {/* Plotly chart */}
+                <Plot
+                  data={[
+                    {
+                      x: faithResult.insertion_curve.map((p) => p.fraction),
+                      y: faithResult.insertion_curve.map((p) => p.probability),
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: `Insertion (AUC=${faithResult.insertion_auc.toFixed(3)})`,
+                      line: { color: '#16a34a', width: 2 },
+                    },
+                    {
+                      x: faithResult.deletion_curve.map((p) => p.fraction),
+                      y: faithResult.deletion_curve.map((p) => p.probability),
+                      type: 'scatter',
+                      mode: 'lines',
+                      name: `Deletion (AUC=${faithResult.deletion_auc.toFixed(3)})`,
+                      line: { color: '#ef4444', width: 2 },
+                    },
+                  ]}
+                  layout={{
+                    height: 320,
+                    margin: { t: 10, r: 20, b: 50, l: 55 },
+                    xaxis: { title: 'Fraction of pixels', range: [0, 1], tickformat: '.0%' },
+                    yaxis: { title: 'P(predicted class)', range: [0, 1] },
+                    legend: { orientation: 'h', y: -0.2 },
+                    paper_bgcolor: 'white',
+                    plot_bgcolor: '#f9fafb',
+                    font: { size: 12 },
+                  }}
+                  config={{ displayModeBar: false }}
+                  style={{ width: '100%' }}
+                />
+              </>
+            )}
           </div>
         </>
       )}

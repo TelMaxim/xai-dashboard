@@ -96,6 +96,22 @@ export interface FaithfulnessResult {
   lime_baselines: FaithfulnessCurve[]
 }
 
+export interface InsertionDeletionPoint {
+  fraction: number
+  probability: number
+}
+
+export interface ImageFaithfulnessResult {
+  insertion_curve: InsertionDeletionPoint[]
+  deletion_curve: InsertionDeletionPoint[]
+  insertion_auc: number
+  deletion_auc: number
+  baseline: string
+  method: string
+  predicted_class: string
+  class_index: number
+}
+
 export interface GlobalSHAPResult {
   feature_names: string[]
   shap_matrix: number[][]      // (n_samples, n_features)
@@ -123,7 +139,7 @@ export interface TaskStatus {
   task_id: string
   status: TaskState
   stage?: string
-  result?: TabularResult | ImageResult | GlobalSHAPResult
+  result?: TabularResult | ImageResult | GlobalSHAPResult | ImageFaithfulnessResult
   error?: string
 }
 
@@ -189,6 +205,22 @@ export async function submitImage(
   form.append('file', file)
   const { data } = await client.post<TaskSubmit>(
     `/image/analyze?method=${method}&layer=${layer}`,
+    form,
+  )
+  return data
+}
+
+export async function submitImageFaithfulness(
+  file: File,
+  method: string = 'gradcam',
+  layer: string = 'layer4',
+  baseline: string = 'zero',
+  nSteps: number = 50,
+): Promise<TaskSubmit> {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await client.post<TaskSubmit>(
+    `/image/faithfulness?method=${method}&layer=${layer}&baseline=${baseline}&n_steps=${nSteps}`,
     form,
   )
   return data

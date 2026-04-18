@@ -5,7 +5,7 @@ from typing import Union
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
-from app.schemas.image import ImageAnalysisResponse
+from app.schemas.image import ImageAnalysisResponse, ImageFaithfulnessResponse
 from app.schemas.tasks import TaskSubmitResponse
 from app.services import image_service
 from app.services.model_loader import models_loaded
@@ -73,4 +73,41 @@ async def analyze_image(
     from app.tasks.image_task import run_image_analysis
     image_b64 = base64.b64encode(contents).decode("ascii")
     task = run_image_analysis.delay(image_b64, method=method, layer=layer)
+    return TaskSubmitResponse(task_id=task.id)
+
+
+@router.post("/faithfulness")
+async def image_faithfulness(
+    file: UploadFile = File(...),
+    method: str = Query(default="gradcam", description="CAM method: 'gradcam', 'gradcam_pp', or 'guided_bp'"),
+    layer: str = Query(default="layer4", description="Target layer: layer1–layer4 (ignored for guided_bp)"),
+    baseline: str = Query(default="zero", description="Baseline: 'zero', 'mean', or 'gaussian_blur'"),
+    n_steps: int = Query(default=50, ge=10, le=200, description="Number of steps for insertion/deletion curves"),
+    sync: bool = Query(default=False, description="Run synchronously (no Celery required)"),
+) -> Union[ImageFaithfulnessResponse, TaskSubmitResponse]:
+    _require_image_model()
+    _validate_file(file)
+
+    if method not in {"gradcam", "gradcam_pp", "guided_bp"}:
+        raise HTTPException(status_code=422, detail="method must be 'gradcam', 'gradcam_pp', or 'guided_bp'")
+    if method != "guided_bp" and layer not in {"layer1", "layer2", "layer3", "layer4"}:
+        raise HTTPException(status_code=422, detail="layer must be one of layer1, layer2, layer3, layer4")
+    if baseline not in {"zero", "mean", "gaussian_blur"}:
+        raise HTTPException(status_code=422, detail="baseline must be 'zero', 'mean', or 'gaussian_blur'")
+
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    if sync:
+        try:
+            from app.services.image_faithfulness import compute_faithfulness
+            return compute_faithfulness(contents, method=method, layer=layer, baseline=baseline, n_steps=n_steps)
+        except Exception as exc:
+            logger.exception("Image faithfulness failed.")
+            raise HTTPException(status_code=400, detail=f"Could not compute faithfulness: {exc}")
+
+    from app.tasks.image_faithfulness_task import run_image_faithfulness
+    image_b64 = base64.b64encode(contents).decode("ascii")
+    task = run_image_faithfulness.delay(image_b64, method=method, layer=layer, baseline=baseline, n_steps=n_steps)
     return TaskSubmitResponse(task_id=task.id)

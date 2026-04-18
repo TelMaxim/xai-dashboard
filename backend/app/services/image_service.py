@@ -52,11 +52,16 @@ def _get_target_layer(model, layer: str):
     return [layer_map[layer][-1]]
 
 
-def analyze(
+def get_heatmap_and_image(
     image_bytes: bytes,
     method: str = "gradcam",
     layer: str = "layer4",
-) -> ImageAnalysisResponse:
+) -> tuple[np.ndarray, np.ndarray, int, float, str]:
+    """Return (img_np, heatmap, pred_class, confidence, class_name).
+
+    img_np  : (224, 224, 3) float32 [0, 1]
+    heatmap : (224, 224)    float32 [0, 1], higher = more attributable
+    """
     if method not in _VALID_METHODS:
         raise ValueError(f"Unknown method '{method}'. Choose from: {sorted(_VALID_METHODS)}")
     if method != "guided_bp" and layer not in _VALID_LAYERS:
@@ -75,34 +80,43 @@ def analyze(
         pred_class = int(probs.argmax(dim=1).item())
         confidence = float(probs[0, pred_class].item())
 
-    logger.info(
-        "Image prediction: class=%d (%s)  confidence=%.4f  method=%s  layer=%s",
-        pred_class, _CATEGORIES[pred_class], confidence, method, layer,
-    )
-
     if method == "guided_bp":
-        # GuidedBackpropReLUModel patches ReLUs in-place then restores them.
-        # Returns (H, W, 3) float array of input gradients (can be negative).
         gbp = GuidedBackpropReLUModel(model, torch.device("cpu"))
         guided_grads = gbp(input_tensor, target_category=pred_class)  # (H, W, 3)
         abs_grads = np.abs(guided_grads)
-        heatmap = abs_grads.max(axis=2)  # (H, W) — max across RGB channels
+        heatmap = abs_grads.max(axis=2)
         if heatmap.max() > 1e-8:
             heatmap = heatmap / heatmap.max()
-        overlay: np.ndarray = show_cam_on_image(img_np, heatmap, use_rgb=True)
     else:
         target_layers = _get_target_layer(model, layer)
         targets = [ClassifierOutputTarget(pred_class)]
         cam_cls = _CAM_CLASSES[method]
         with cam_cls(model=model, target_layers=target_layers) as cam:
             grayscale_cam = cam(input_tensor=input_tensor, targets=targets)
-        overlay: np.ndarray = show_cam_on_image(img_np, grayscale_cam[0], use_rgb=True)
+        heatmap = grayscale_cam[0]  # (224, 224) float32 [0, 1]
+
+    return img_np, heatmap, pred_class, confidence, _CATEGORIES[pred_class]
+
+
+def analyze(
+    image_bytes: bytes,
+    method: str = "gradcam",
+    layer: str = "layer4",
+) -> ImageAnalysisResponse:
+    img_np, heatmap, pred_class, confidence, class_name = get_heatmap_and_image(
+        image_bytes, method, layer
+    )
+    logger.info(
+        "Image prediction: class=%d (%s)  confidence=%.4f  method=%s  layer=%s",
+        pred_class, class_name, confidence, method, layer,
+    )
+    overlay: np.ndarray = show_cam_on_image(img_np, heatmap, use_rgb=True)
     original_uint8 = (img_np * 255).astype(np.uint8)
 
     return ImageAnalysisResponse(
         original_image=_to_base64(original_uint8),
         overlay_image=_to_base64(overlay),
-        predicted_class=_CATEGORIES[pred_class],
+        predicted_class=class_name,
         class_index=pred_class,
         confidence=round(confidence, 4),
         method=method,
