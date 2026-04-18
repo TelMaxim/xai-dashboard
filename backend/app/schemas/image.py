@@ -25,3 +25,14 @@ class ImageFaithfulnessResponse(BaseModel):
     method: str
     predicted_class: str
     class_index: int
+
+
+class ImageSanityResult(BaseModel):
+    method: str
+    target_layer: str
+    stages: list[str]
+    ssim: list[float]
+    pearson: list[float]
+    spearman: list[float]
+    heatmaps_base64: list[str]
+    seed: int

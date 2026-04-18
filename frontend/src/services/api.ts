@@ -112,6 +112,17 @@ export interface ImageFaithfulnessResult {
   class_index: number
 }
 
+export interface ImageSanityResult {
+  method: string
+  target_layer: string
+  stages: string[]
+  ssim: number[]
+  pearson: number[]
+  spearman: number[]
+  heatmaps_base64: string[]
+  seed: number
+}
+
 export interface GlobalSHAPResult {
   feature_names: string[]
   shap_matrix: number[][]      // (n_samples, n_features)
@@ -139,7 +150,7 @@ export interface TaskStatus {
   task_id: string
   status: TaskState
   stage?: string
-  result?: TabularResult | ImageResult | GlobalSHAPResult | ImageFaithfulnessResult
+  result?: TabularResult | ImageResult | GlobalSHAPResult | ImageFaithfulnessResult | ImageSanityResult
   error?: string
 }
 
@@ -221,6 +232,20 @@ export async function submitImageFaithfulness(
   form.append('file', file)
   const { data } = await client.post<TaskSubmit>(
     `/image/faithfulness?method=${method}&layer=${layer}&baseline=${baseline}&n_steps=${nSteps}`,
+    form,
+  )
+  return data
+}
+
+export async function submitImageSanity(
+  file: File,
+  method: string = 'gradcam',
+  targetLayer: string = 'layer4',
+): Promise<TaskSubmit> {
+  const form = new FormData()
+  form.append('file', file)
+  const { data } = await client.post<TaskSubmit>(
+    `/image/sanity?method=${method}&target_layer=${targetLayer}`,
     form,
   )
   return data

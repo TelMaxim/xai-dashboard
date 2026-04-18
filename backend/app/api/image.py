@@ -5,7 +5,7 @@ from typing import Union
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 
-from app.schemas.image import ImageAnalysisResponse, ImageFaithfulnessResponse
+from app.schemas.image import ImageAnalysisResponse, ImageFaithfulnessResponse, ImageSanityResult
 from app.schemas.tasks import TaskSubmitResponse
 from app.services import image_service
 from app.services.model_loader import models_loaded
@@ -110,4 +110,37 @@ async def image_faithfulness(
     from app.tasks.image_faithfulness_task import run_image_faithfulness
     image_b64 = base64.b64encode(contents).decode("ascii")
     task = run_image_faithfulness.delay(image_b64, method=method, layer=layer, baseline=baseline, n_steps=n_steps)
+    return TaskSubmitResponse(task_id=task.id)
+
+
+@router.post("/sanity")
+async def image_sanity(
+    file: UploadFile = File(...),
+    method: str = Query(default="gradcam", description="CAM method: 'gradcam', 'gradcam_pp', or 'guided_bp'"),
+    target_layer: str = Query(default="layer4", description="Target layer: layer1–layer4 (ignored for guided_bp)"),
+    sync: bool = Query(default=False, description="Run synchronously (no Celery required)"),
+) -> Union[ImageSanityResult, TaskSubmitResponse]:
+    _require_image_model()
+    _validate_file(file)
+
+    if method not in {"gradcam", "gradcam_pp", "guided_bp"}:
+        raise HTTPException(status_code=422, detail="method must be 'gradcam', 'gradcam_pp', or 'guided_bp'")
+    if method != "guided_bp" and target_layer not in {"layer1", "layer2", "layer3", "layer4"}:
+        raise HTTPException(status_code=422, detail="target_layer must be one of layer1, layer2, layer3, layer4")
+
+    contents = await file.read()
+    if not contents:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+
+    if sync:
+        try:
+            from app.services.image_sanity import run_image_sanity_cascade
+            return run_image_sanity_cascade(contents, method=method, target_layer=target_layer)
+        except Exception as exc:
+            logger.exception("Image sanity check failed.")
+            raise HTTPException(status_code=400, detail=f"Sanity check failed: {exc}")
+
+    from app.tasks.image_sanity_task import run_image_sanity
+    image_b64 = base64.b64encode(contents).decode("ascii")
+    task = run_image_sanity.delay(image_b64, method=method, target_layer=target_layer)
     return TaskSubmitResponse(task_id=task.id)

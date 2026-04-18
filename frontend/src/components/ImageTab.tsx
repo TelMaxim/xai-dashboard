@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Plot from 'react-plotly.js'
-import { extractError, pollTask, submitImage, submitImageFaithfulness } from '../services/api'
-import type { ImageFaithfulnessResult, ImageResult, TaskState } from '../services/api'
+import { extractError, pollTask, submitImage, submitImageFaithfulness, submitImageSanity } from '../services/api'
+import type { ImageFaithfulnessResult, ImageResult, ImageSanityResult, TaskState } from '../services/api'
 
 type CAMMethod = 'gradcam' | 'gradcam_pp' | 'guided_bp'
 type LayerChoice = 'layer1' | 'layer2' | 'layer3' | 'layer4'
@@ -59,6 +59,14 @@ export default function ImageTab() {
   const [faithError, setFaithError] = useState<string | null>(null)
   const [faithTaskId, setFaithTaskId] = useState<string | null>(null)
   const faithPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // ── Sanity state ─────────────────────────────────────────────────────────────
+  const [sanityResult, setSanityResult] = useState<ImageSanityResult | null>(null)
+  const [sanityLoading, setSanityLoading] = useState(false)
+  const [sanityStage, setSanityStage] = useState<string | null>(null)
+  const [sanityError, setSanityError] = useState<string | null>(null)
+  const [sanityTaskId, setSanityTaskId] = useState<string | null>(null)
+  const sanityPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   // ── Polling loop ────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -146,6 +154,57 @@ export default function ImageTab() {
     }
   }
 
+  // ── Sanity polling ────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!sanityTaskId) return
+
+    sanityPollRef.current = setInterval(async () => {
+      try {
+        const status = await pollTask(sanityTaskId)
+        if (status.status === 'PROGRESS') {
+          setSanityStage(status.stage ?? null)
+        } else if (status.status === 'SUCCESS') {
+          clearInterval(sanityPollRef.current!)
+          setSanityResult(status.result as ImageSanityResult)
+          setSanityTaskId(null)
+          setSanityStage(null)
+          setSanityLoading(false)
+        } else if (status.status === 'FAILURE') {
+          clearInterval(sanityPollRef.current!)
+          setSanityError(status.error ?? 'Sanity check failed')
+          setSanityTaskId(null)
+          setSanityStage(null)
+          setSanityLoading(false)
+        }
+      } catch (err) {
+        clearInterval(sanityPollRef.current!)
+        setSanityError(extractError(err))
+        setSanityTaskId(null)
+        setSanityStage(null)
+        setSanityLoading(false)
+      }
+    }, 2000)
+
+    return () => {
+      if (sanityPollRef.current) clearInterval(sanityPollRef.current)
+    }
+  }, [sanityTaskId])
+
+  async function runSanity() {
+    if (!file) return
+    setSanityLoading(true)
+    setSanityError(null)
+    setSanityResult(null)
+    setSanityStage(null)
+    try {
+      const submit = await submitImageSanity(file, camMethod, camLayer)
+      setSanityTaskId(submit.task_id)
+    } catch (err) {
+      setSanityError(extractError(err))
+      setSanityLoading(false)
+    }
+  }
+
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
     if (!f) return
@@ -154,6 +213,10 @@ export default function ImageTab() {
     setPreview(URL.createObjectURL(f))
     setResult(null)
     setError(null)
+    setFaithResult(null)
+    setFaithError(null)
+    setSanityResult(null)
+    setSanityError(null)
   }
 
   async function run() {
@@ -495,6 +558,147 @@ export default function ImageTab() {
                 />
               </>
             )}
+          </div>
+
+          {/* Sanity card */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
+            <h2 className="text-base font-semibold text-gray-800">Image Sanity Check</h2>
+            <p className="text-xs text-gray-400">
+              Cascading parameter randomization (Adebayo et al. 2018). Weights are randomized
+              from output to input; a faithful method's heatmap should degrade as randomization progresses.
+            </p>
+
+            <div className="flex items-center gap-4">
+              <button
+                disabled={sanityLoading}
+                onClick={runSanity}
+                className="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-lg
+                           disabled:opacity-40 hover:bg-purple-700 transition-colors"
+              >
+                {sanityLoading ? (
+                  <>
+                    <Spinner />
+                    {sanityStage ?? 'Running…'}
+                  </>
+                ) : (
+                  'Run Sanity Check'
+                )}
+              </button>
+              {sanityLoading && sanityStage && (
+                <span className="text-xs text-gray-500 italic">{sanityStage}</span>
+              )}
+            </div>
+
+            {sanityError && (
+              <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
+                <span className="font-semibold">Error: </span>{sanityError}
+              </div>
+            )}
+
+            {sanityResult && (() => {
+              const ssim5 = sanityResult.ssim[5] ?? 0
+              const s = ssim5.toFixed(3)
+              const verdict =
+                ssim5 < 0.3
+                  ? { icon: '✓', text: `Method is model-dependent — SSIM dropped from 1.0 to ${s} after full randomization, confirming the heatmap reflects the trained weights of ResNet18.`, cls: 'text-green-700 bg-green-50 border-green-200' }
+                  : ssim5 <= 0.6
+                  ? { icon: '⚠', text: `Method shows partial model dependence — SSIM only dropped to ${s} after full randomization. Some saliency may come from input structure alone.`, cls: 'text-yellow-700 bg-yellow-50 border-yellow-200' }
+                  : { icon: '✗', text: `Method may NOT fully depend on learned weights — SSIM remains at ${s} after full randomization. This matches the phenomenon described by Adebayo et al. 2018 for Guided Backprop and similar methods.`, cls: 'text-red-700 bg-red-50 border-red-200' }
+
+              const xLabels = ['Original', 'fc', 'fc+L4', 'fc+L4+L3', 'fc+L4+3+2', 'All']
+              const xs = sanityResult.stages.map((_, i) => i)
+              const yMin = Math.min(
+                -0.05,
+                ...sanityResult.pearson,
+                ...sanityResult.spearman,
+              )
+
+              return (
+                <>
+                  {/* Thumbnail strip */}
+                  <div className="flex flex-wrap gap-3">
+                    {sanityResult.heatmaps_base64.map((b64, i) => (
+                      <div key={i} className="flex flex-col items-center gap-1">
+                        <img
+                          src={`data:image/png;base64,${b64}`}
+                          alt={sanityResult.stages[i]}
+                          className="w-24 h-24 object-cover rounded border border-gray-200"
+                        />
+                        <span className="text-xs text-gray-500 text-center max-w-[96px] leading-tight">
+                          {sanityResult.stages[i]}
+                        </span>
+                        <span className="text-xs font-mono text-gray-400">
+                          {sanityResult.ssim[i].toFixed(3)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Line chart */}
+                  <Plot
+                    data={[
+                      {
+                        x: xs,
+                        y: sanityResult.ssim,
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: 'SSIM',
+                        line: { color: '#2563eb', dash: 'solid', width: 2 },
+                      },
+                      {
+                        x: xs,
+                        y: sanityResult.pearson,
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: 'Pearson',
+                        line: { color: '#ea580c', dash: 'dash', width: 2 },
+                      },
+                      {
+                        x: xs,
+                        y: sanityResult.spearman,
+                        type: 'scatter',
+                        mode: 'lines+markers',
+                        name: 'Spearman',
+                        line: { color: '#16a34a', dash: 'dot', width: 2 },
+                      },
+                    ]}
+                    layout={{
+                      height: 300,
+                      margin: { t: 10, r: 20, b: 70, l: 55 },
+                      xaxis: {
+                        tickmode: 'array',
+                        tickvals: xs,
+                        ticktext: xLabels,
+                        title: 'Randomization stage',
+                      },
+                      yaxis: {
+                        title: 'Similarity to original',
+                        range: [yMin, 1.05],
+                      },
+                      legend: { orientation: 'h', y: -0.35 },
+                      paper_bgcolor: 'white',
+                      plot_bgcolor: '#f9fafb',
+                      font: { size: 12 },
+                    }}
+                    config={{ displayModeBar: false }}
+                    style={{ width: '100%' }}
+                  />
+
+                  {/* Verdict */}
+                  <div className={`rounded-lg border px-4 py-3 text-sm ${verdict.cls}`}>
+                    <span className="font-semibold mr-1">{verdict.icon}</span>
+                    {verdict.text}
+                  </div>
+
+                  {/* Citation */}
+                  <p className="text-xs text-gray-400 italic">
+                    Reference: Adebayo et al. 2018 "Sanity Checks for Saliency Maps" (NeurIPS 2018).
+                    Parameter randomization test (cascading). Data randomization variant out of scope
+                    for ImageNet-scale models.
+                  </p>
+                </>
+              )
+            })()}
           </div>
         </>
       )}
