@@ -1,0 +1,16 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+pydantic==2.7.1
+python-multipart==0.0.9
+scikit-learn==1.4.2
+torch==2.3.0
+torchvision==0.18.0
+shap==0.45.1
+lime==0.2.0.1
+grad-cam==1.5.4
+numpy==1.26.4
+pandas==2.2.2
+pillow==10.3.0
+scipy==1.13.0
+celery==5.3.6
+redis==5.0.1
