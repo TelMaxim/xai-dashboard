@@ -1,0 +1,109 @@
+image,method,stage_idx,stage_label,ssim,pearson,spearman
+bicycle.jpg,gradcam,0,Original,1.0,1.0,1.0
+bicycle.jpg,gradcam,1,fc randomized,0.1193,-0.0955,-0.2313
+bicycle.jpg,gradcam,2,fc+layer4 randomized,0.4375,0.4187,0.4213
+bicycle.jpg,gradcam,3,fc+layer4+layer3 randomized,0.2077,-0.1787,-0.1901
+bicycle.jpg,gradcam,4,fc+layer4+3+2 randomized,0.1047,-0.4787,-0.3823
+bicycle.jpg,gradcam,5,All layers randomized,0.0004,-0.3869,-0.1345
+bicycle.jpg,gradcam_pp,0,Original,1.0,1.0,1.0
+bicycle.jpg,gradcam_pp,1,fc randomized,0.8736,0.7899,0.7235
+bicycle.jpg,gradcam_pp,2,fc+layer4 randomized,0.6015,-0.1253,0.0848
+bicycle.jpg,gradcam_pp,3,fc+layer4+layer3 randomized,0.8405,0.7888,0.7636
+bicycle.jpg,gradcam_pp,4,fc+layer4+3+2 randomized,0.872,0.7959,0.7782
+bicycle.jpg,gradcam_pp,5,All layers randomized,0.788,0.6071,0.5259
+bicycle.jpg,guided_bp,0,Original,1.0,1.0,1.0
+bicycle.jpg,guided_bp,1,fc randomized,0.9975,0.9987,0.999
+bicycle.jpg,guided_bp,2,fc+layer4 randomized,0.9968,0.9984,0.9984
+bicycle.jpg,guided_bp,3,fc+layer4+layer3 randomized,0.996,0.9972,0.9974
+bicycle.jpg,guided_bp,4,fc+layer4+3+2 randomized,0.9199,0.9759,0.935
+bicycle.jpg,guided_bp,5,All layers randomized,0.1903,0.331,0.2894
+car.jpg,gradcam,0,Original,1.0,1.0,1.0
+car.jpg,gradcam,1,fc randomized,0.4037,0.6699,0.5193
+car.jpg,gradcam,2,fc+layer4 randomized,0.2036,-0.1351,-0.1131
+car.jpg,gradcam,3,fc+layer4+layer3 randomized,0.3118,0.4457,0.3482
+car.jpg,gradcam,4,fc+layer4+3+2 randomized,0.1093,0.0378,0.0851
+car.jpg,gradcam,5,All layers randomized,0.1029,-0.3362,-0.3069
+car.jpg,gradcam_pp,0,Original,1.0,1.0,1.0
+car.jpg,gradcam_pp,1,fc randomized,0.9002,0.9809,0.9797
+car.jpg,gradcam_pp,2,fc+layer4 randomized,0.4828,0.071,0.2909
+car.jpg,gradcam_pp,3,fc+layer4+layer3 randomized,0.7878,0.9528,0.9411
+car.jpg,gradcam_pp,4,fc+layer4+3+2 randomized,0.7509,0.9216,0.9345
+car.jpg,gradcam_pp,5,All layers randomized,0.6954,0.6992,0.7068
+car.jpg,guided_bp,0,Original,1.0,1.0,1.0
+car.jpg,guided_bp,1,fc randomized,0.9993,0.9998,0.9992
+car.jpg,guided_bp,2,fc+layer4 randomized,0.9981,0.9997,0.9983
+car.jpg,guided_bp,3,fc+layer4+layer3 randomized,0.992,0.9985,0.9927
+car.jpg,guided_bp,4,fc+layer4+3+2 randomized,0.8581,0.9765,0.8658
+car.jpg,guided_bp,5,All layers randomized,0.1804,0.3655,0.278
+cat.jpg,gradcam,0,Original,1.0,1.0,1.0
+cat.jpg,gradcam,1,fc randomized,0.1381,-0.7174,-0.7966
+cat.jpg,gradcam,2,fc+layer4 randomized,0.4558,0.0372,0.0315
+cat.jpg,gradcam,3,fc+layer4+layer3 randomized,0.6051,0.7152,0.7188
+cat.jpg,gradcam,4,fc+layer4+3+2 randomized,0.5956,0.7387,0.7479
+cat.jpg,gradcam,5,All layers randomized,0.558,0.4108,0.3912
+cat.jpg,gradcam_pp,0,Original,1.0,1.0,1.0
+cat.jpg,gradcam_pp,1,fc randomized,0.9542,0.9751,0.979
+cat.jpg,gradcam_pp,2,fc+layer4 randomized,0.7113,0.5878,0.5615
+cat.jpg,gradcam_pp,3,fc+layer4+layer3 randomized,0.8094,0.9113,0.9343
+cat.jpg,gradcam_pp,4,fc+layer4+3+2 randomized,0.7571,0.8392,0.8589
+cat.jpg,gradcam_pp,5,All layers randomized,0.6644,0.491,0.4888
+cat.jpg,guided_bp,0,Original,1.0,1.0,1.0
+cat.jpg,guided_bp,1,fc randomized,0.9995,0.9999,0.9991
+cat.jpg,guided_bp,2,fc+layer4 randomized,0.9991,0.9998,0.9986
+cat.jpg,guided_bp,3,fc+layer4+layer3 randomized,0.9943,0.9992,0.9933
+cat.jpg,guided_bp,4,fc+layer4+3+2 randomized,0.9166,0.9907,0.9275
+cat.jpg,guided_bp,5,All layers randomized,0.168,0.4999,0.2511
+flyyy.jpg,gradcam,0,Original,1.0,1.0,1.0
+flyyy.jpg,gradcam,1,fc randomized,0.1222,-0.5481,-0.6723
+flyyy.jpg,gradcam,2,fc+layer4 randomized,0.2,0.0577,-0.0446
+flyyy.jpg,gradcam,3,fc+layer4+layer3 randomized,0.1038,-0.3637,-0.4428
+flyyy.jpg,gradcam,4,fc+layer4+3+2 randomized,0.0312,-0.1485,-0.1457
+flyyy.jpg,gradcam,5,All layers randomized,0.0484,-0.2053,-0.2399
+flyyy.jpg,gradcam_pp,0,Original,1.0,1.0,1.0
+flyyy.jpg,gradcam_pp,1,fc randomized,0.8991,0.9492,0.9652
+flyyy.jpg,gradcam_pp,2,fc+layer4 randomized,0.575,0.2041,0.2994
+flyyy.jpg,gradcam_pp,3,fc+layer4+layer3 randomized,0.7183,0.7334,0.7465
+flyyy.jpg,gradcam_pp,4,fc+layer4+3+2 randomized,0.7017,0.7281,0.7661
+flyyy.jpg,gradcam_pp,5,All layers randomized,0.703,0.6872,0.6883
+flyyy.jpg,guided_bp,0,Original,1.0,1.0,1.0
+flyyy.jpg,guided_bp,1,fc randomized,0.9999,0.9999,0.9997
+flyyy.jpg,guided_bp,2,fc+layer4 randomized,0.9997,0.9998,0.9993
+flyyy.jpg,guided_bp,3,fc+layer4+layer3 randomized,0.9987,0.9997,0.9957
+flyyy.jpg,guided_bp,4,fc+layer4+3+2 randomized,0.9753,0.9963,0.8922
+flyyy.jpg,guided_bp,5,All layers randomized,0.287,0.6439,0.3823
+labrador_main_m.png,gradcam,0,Original,1.0,1.0,1.0
+labrador_main_m.png,gradcam,1,fc randomized,0.0324,0.0,0.0
+labrador_main_m.png,gradcam,2,fc+layer4 randomized,0.0324,0.0,0.0
+labrador_main_m.png,gradcam,3,fc+layer4+layer3 randomized,0.0324,0.0,0.0
+labrador_main_m.png,gradcam,4,fc+layer4+3+2 randomized,0.0662,-0.1989,-0.2738
+labrador_main_m.png,gradcam,5,All layers randomized,0.0393,-0.1764,-0.2303
+labrador_main_m.png,gradcam_pp,0,Original,1.0,1.0,1.0
+labrador_main_m.png,gradcam_pp,1,fc randomized,0.9487,0.9657,0.9808
+labrador_main_m.png,gradcam_pp,2,fc+layer4 randomized,0.8184,0.9155,0.9346
+labrador_main_m.png,gradcam_pp,3,fc+layer4+layer3 randomized,0.7223,0.7046,0.7305
+labrador_main_m.png,gradcam_pp,4,fc+layer4+3+2 randomized,0.5804,0.4425,0.4897
+labrador_main_m.png,gradcam_pp,5,All layers randomized,0.6643,0.5932,0.6443
+labrador_main_m.png,guided_bp,0,Original,1.0,1.0,1.0
+labrador_main_m.png,guided_bp,1,fc randomized,0.9999,0.9999,0.9998
+labrador_main_m.png,guided_bp,2,fc+layer4 randomized,0.9999,0.9999,0.9995
+labrador_main_m.png,guided_bp,3,fc+layer4+layer3 randomized,0.9986,0.9997,0.9861
+labrador_main_m.png,guided_bp,4,fc+layer4+3+2 randomized,0.9719,0.9972,0.8459
+labrador_main_m.png,guided_bp,5,All layers randomized,0.3715,0.7828,0.4247
+wallclock.jpg,gradcam,0,Original,1.0,1.0,1.0
+wallclock.jpg,gradcam,1,fc randomized,0.0653,-0.2821,-0.423
+wallclock.jpg,gradcam,2,fc+layer4 randomized,0.2269,-0.0158,0.0777
+wallclock.jpg,gradcam,3,fc+layer4+layer3 randomized,0.4199,0.2785,0.3576
+wallclock.jpg,gradcam,4,fc+layer4+3+2 randomized,0.5503,0.4654,0.4826
+wallclock.jpg,gradcam,5,All layers randomized,0.3737,0.209,0.3471
+wallclock.jpg,gradcam_pp,0,Original,1.0,1.0,1.0
+wallclock.jpg,gradcam_pp,1,fc randomized,0.7511,0.8717,0.9194
+wallclock.jpg,gradcam_pp,2,fc+layer4 randomized,0.681,0.4069,0.4837
+wallclock.jpg,gradcam_pp,3,fc+layer4+layer3 randomized,0.8078,0.9228,0.9488
+wallclock.jpg,gradcam_pp,4,fc+layer4+3+2 randomized,0.724,0.8838,0.9301
+wallclock.jpg,gradcam_pp,5,All layers randomized,0.6651,0.6738,0.703
+wallclock.jpg,guided_bp,0,Original,1.0,1.0,1.0
+wallclock.jpg,guided_bp,1,fc randomized,0.9979,0.9995,0.9983
+wallclock.jpg,guided_bp,2,fc+layer4 randomized,0.9962,0.9992,0.9974
+wallclock.jpg,guided_bp,3,fc+layer4+layer3 randomized,0.9916,0.9985,0.9966
+wallclock.jpg,guided_bp,4,fc+layer4+3+2 randomized,0.902,0.9849,0.9498
+wallclock.jpg,guided_bp,5,All layers randomized,0.1604,0.4505,0.4131

@@ -1,0 +1,10 @@
+method,baseline,insertion_auc_mean,insertion_auc_std,deletion_auc_mean,deletion_auc_std,n_images
+gradcam,zero,0.5173,0.2072,0.051,0.0241,6
+gradcam,mean,0.5487,0.1918,0.0591,0.0248,6
+gradcam,gaussian_blur,0.5891,0.1888,0.0687,0.0328,6
+gradcam_pp,zero,0.5117,0.2124,0.0526,0.0232,6
+gradcam_pp,mean,0.5399,0.2077,0.0578,0.0255,6
+gradcam_pp,gaussian_blur,0.5731,0.2085,0.0666,0.0347,6
+guided_bp,zero,0.2485,0.1102,0.0208,0.0098,6
+guided_bp,mean,0.4371,0.2291,0.0292,0.0075,6
+guided_bp,gaussian_blur,0.4767,0.1863,0.028,0.0048,6

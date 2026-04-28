@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-04-18T15:21:52",
+  "seed": 42,
+  "images_dir": "C:\\Users\\admin\\Desktop\\xai-dashboard\\backend\\sample_data\\images",
+  "image_files": [
+    "bicycle.jpg",
+    "car.jpg",
+    "cat.jpg",
+    "flyyy.jpg",
+    "labrador_main_m.png",
+    "wallclock.jpg"
+  ],
+  "methods": [
+    "gradcam",
+    "gradcam_pp",
+    "guided_bp"
+  ],
+  "baselines": [
+    "zero",
+    "mean",
+    "gaussian_blur"
+  ],
+  "run_faithfulness": true,
+  "run_sanity": true,
+  "n_steps_faithfulness": 50,
+  "wall_time_s": 89.0,
+  "nan_count": 0,
+  "git_commit": "5c443dd0e728a651949f745aa2950095f9222d6f",
+  "python_version": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "packages": {
+    "torch": "2.3.0",
+    "torchvision": "0.18.0",
+    "grad-cam": "1.5.4",
+    "shap": "0.45.1",
+    "scikit-learn": "1.4.2",
+    "scipy": "1.13.0",
+    "scikit-image": "0.26.0",
+    "matplotlib": "3.10.8",
+    "tqdm": "4.67.3"
+  }
+}

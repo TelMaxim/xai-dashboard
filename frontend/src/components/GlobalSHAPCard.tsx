@@ -9,16 +9,16 @@ export default function GlobalSHAPCard({ result }: Props) {
   const { feature_names, shap_matrix, feature_matrix, expected_value, n_samples, predicted_class } = result
   const n = feature_names.length
 
-  // Mean absolute SHAP per feature → rank features top-to-bottom
+  // Среднее абсолютное значение SHAP для каждого признака → ранжировать признаки сверху вниз
   const meanAbs = feature_names.map((_, fi) =>
     shap_matrix.reduce((sum, row) => sum + Math.abs(row[fi]), 0) / shap_matrix.length,
   )
   const order = meanAbs
     .map((v, i) => ({ v, i }))
-    .sort((a, b) => a.v - b.v)   // ascending so top feature is at the top of chart
+    .sort((a, b) => a.v - b.v)   // по возрастанию, чтобы самый важный признак был вверху графика
     .map((x) => x.i)
 
-  // LCG PRNG for deterministic per-feature jitter
+  // LCG PRNG для детерминированного jitter по каждому признаку
   const rng = (seed: number) => {
     let s = seed
     return () => {
@@ -27,13 +27,13 @@ export default function GlobalSHAPCard({ result }: Props) {
     }
   }
 
-  // Normalise raw values per feature to [0, 1] for color mapping
+  // Нормализовать исходные значения для каждого признака к диапазону [0, 1] для цветового отображения
   const featureMin = feature_names.map((_, fi) => Math.min(...feature_matrix.map((r) => r[fi])))
   const featureMax = feature_names.map((_, fi) => Math.max(...feature_matrix.map((r) => r[fi])))
 
-  // Build a single scatter trace with all samples × features concatenated.
-  // Multi-trace approach caused Plotly to render only the last few traces visibly;
-  // a single trace with all points avoids that rendering issue.
+  // Сформировать один scatter-трейс, объединяя все выборки × признаки.
+  // Подход с несколькими трейсами приводил к тому, что Plotly отображал видимо только последние несколько трейсов;
+  // один трейc со всеми точками позволяет избежать этой проблемы рендеринга.
   const allX: number[] = []
   const allY: number[] = []
   const allColors: number[] = []
@@ -71,7 +71,7 @@ export default function GlobalSHAPCard({ result }: Props) {
           [1, '#ef4444'],
         ] as [number, string][],
         showscale: true,
-        colorbar: { title: 'Feature value', thickness: 12, len: 0.6, x: 1.02 },
+        colorbar: { title: 'Значение признака', thickness: 12, len: 0.6, x: 1.02 },
       },
       hovertemplate: '<b>%{text}</b><br>SHAP: %{x:.4f}<br>Value: %{customdata:.4f}<extra></extra>',
       customdata: allCustom,
@@ -84,18 +84,18 @@ export default function GlobalSHAPCard({ result }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-gray-800">Global SHAP Beeswarm</h2>
         <div className="flex gap-3 text-sm text-gray-500">
-          <span>{n_samples} samples</span>
+          <span>{n_samples} образцов</span>
           <span>·</span>
-          <span>Class: <span className="font-medium text-gray-700">{predicted_class}</span></span>
+          <span>Класс: <span className="font-medium text-gray-700">{predicted_class}</span></span>
           <span>·</span>
           <span>E[f(x)] = <span className="font-medium text-gray-700">{expected_value.toFixed(4)}</span></span>
         </div>
       </div>
 
       <p className="text-xs text-gray-400">
-        Each dot is one sample. X-axis = SHAP value (impact on prediction).
-        Color encodes the feature value (blue = low, red = high).
-        Features ranked by mean |SHAP|.
+        Каждая точка — один образец. Ось X = значение SHAP (влияние на предсказание).
+        Цвет кодирует значение признака (синий = низкое, красный = высокое).
+        Признаки ранжированы по среднему |SHAP|.
       </p>
 
       <Plot
@@ -104,15 +104,15 @@ export default function GlobalSHAPCard({ result }: Props) {
           margin: { l: 200, r: 80, t: 10, b: 50 },
           height: Math.max(350, n * 22 + 80),
           xaxis: {
-            title: 'SHAP value (impact on model output)',
+            title: 'Значение SHAP (влияние на выход модели)',
             zeroline: true,
             zerolinecolor: '#6b7280',
             zerolinewidth: 1.5,
             gridcolor: '#f3f4f6',
           },
           yaxis: {
-            tickvals: order.map((_, pos) => pos),        // numeric positions 0…n-1
-            ticktext: order.map((fi) => feature_names[fi]), // clean feature name per position
+            tickvals: order.map((_, pos) => pos),        // числовые позиции 0…n-1
+            ticktext: order.map((fi) => feature_names[fi]), // очищенное имя признака для каждой позиции
             tickfont: { size: 11 },
             gridcolor: '#f3f4f6',
             range: [-0.5, order.length - 0.5],

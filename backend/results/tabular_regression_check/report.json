@@ -1,0 +1,284 @@
+{
+  "config": {
+    "n_samples": 5,
+    "seed": 42,
+    "shap_samples": 50,
+    "lime_samples": 200,
+    "run_stability": false,
+    "run_faithfulness": false,
+    "run_sanity": false,
+    "timestamp": "2026-04-18T15:23:12"
+  },
+  "wall_time_s": 2.44,
+  "summary": {
+    "shap_time_s": {
+      "mean": 0.3009,
+      "std": 0.5708,
+      "min": 0.0142,
+      "max": 1.4425
+    },
+    "lime_time_s": {
+      "mean": 0.018,
+      "std": 0.0013,
+      "min": 0.0169,
+      "max": 0.0205
+    },
+    "stability_time_s": {
+      "mean": 0.0,
+      "std": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "faithfulness_time_s": {
+      "mean": 0.0,
+      "std": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "sanity_time_s": {
+      "mean": 0.0,
+      "std": 0.0,
+      "min": 0.0,
+      "max": 0.0
+    },
+    "spearman_corr": {
+      "mean": -0.0098,
+      "std": 0.1282,
+      "min": -0.1867,
+      "max": 0.2053
+    },
+    "top_k_overlap": {
+      "mean": 0.2,
+      "std": 0.1789,
+      "min": 0.0,
+      "max": 0.4
+    },
+    "shap_cv_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_lipschitz": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_cv_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_lipschitz": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_insertion_auc_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_deletion_auc_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_insertion_auc_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_deletion_auc_mean": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_sanity_final_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "shap_sanity_data_rand_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_sanity_final_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "lime_sanity_data_rand_cosine": {
+      "mean": NaN,
+      "std": NaN,
+      "min": NaN,
+      "max": NaN
+    },
+    "verdict_counts": {
+      "Methods disagree on feature importance": 5
+    },
+    "class_counts": {
+      "benign": 5
+    }
+  },
+  "samples": [
+    {
+      "sample_idx": 438,
+      "predicted_class": "benign",
+      "prediction": 1,
+      "shap_time_s": 1.4425255000023753,
+      "lime_time_s": 0.02052910000202246,
+      "stability_time_s": 0.0,
+      "faithfulness_time_s": 0.0,
+      "sanity_time_s": 0.0,
+      "spearman_corr": 0.2053,
+      "top_k_overlap": 0.4,
+      "verdict": "Methods disagree on feature importance",
+      "shap_cv_mean": NaN,
+      "shap_lipschitz": NaN,
+      "shap_cosine": NaN,
+      "lime_cv_mean": NaN,
+      "lime_lipschitz": NaN,
+      "lime_cosine": NaN,
+      "shap_insertion_auc_mean": NaN,
+      "shap_deletion_auc_mean": NaN,
+      "lime_insertion_auc_mean": NaN,
+      "lime_deletion_auc_mean": NaN,
+      "shap_sanity_final_cosine": NaN,
+      "shap_sanity_data_rand_cosine": NaN,
+      "lime_sanity_final_cosine": NaN,
+      "lime_sanity_data_rand_cosine": NaN
+    },
+    {
+      "sample_idx": 249,
+      "predicted_class": "benign",
+      "prediction": 1,
+      "shap_time_s": 0.0156641999965359,
+      "lime_time_s": 0.017510499998024898,
+      "stability_time_s": 0.0,
+      "faithfulness_time_s": 0.0,
+      "sanity_time_s": 0.0,
+      "spearman_corr": -0.0305,
+      "top_k_overlap": 0.0,
+      "verdict": "Methods disagree on feature importance",
+      "shap_cv_mean": NaN,
+      "shap_lipschitz": NaN,
+      "shap_cosine": NaN,
+      "lime_cv_mean": NaN,
+      "lime_lipschitz": NaN,
+      "lime_cosine": NaN,
+      "shap_insertion_auc_mean": NaN,
+      "shap_deletion_auc_mean": NaN,
+      "lime_insertion_auc_mean": NaN,
+      "lime_deletion_auc_mean": NaN,
+      "shap_sanity_final_cosine": NaN,
+      "shap_sanity_data_rand_cosine": NaN,
+      "lime_sanity_final_cosine": NaN,
+      "lime_sanity_data_rand_cosine": NaN
+    },
+    {
+      "sample_idx": 371,
+      "predicted_class": "benign",
+      "prediction": 1,
+      "shap_time_s": 0.017235800001799362,
+      "lime_time_s": 0.01747329999852809,
+      "stability_time_s": 0.0,
+      "faithfulness_time_s": 0.0,
+      "sanity_time_s": 0.0,
+      "spearman_corr": -0.1867,
+      "top_k_overlap": 0.0,
+      "verdict": "Methods disagree on feature importance",
+      "shap_cv_mean": NaN,
+      "shap_lipschitz": NaN,
+      "shap_cosine": NaN,
+      "lime_cv_mean": NaN,
+      "lime_lipschitz": NaN,
+      "lime_cosine": NaN,
+      "shap_insertion_auc_mean": NaN,
+      "shap_deletion_auc_mean": NaN,
+      "lime_insertion_auc_mean": NaN,
+      "lime_deletion_auc_mean": NaN,
+      "shap_sanity_final_cosine": NaN,
+      "shap_sanity_data_rand_cosine": NaN,
+      "lime_sanity_final_cosine": NaN,
+      "lime_sanity_data_rand_cosine": NaN
+    },
+    {
+      "sample_idx": 50,
+      "predicted_class": "benign",
+      "prediction": 1,
+      "shap_time_s": 0.014237499999580905,
+      "lime_time_s": 0.017835799997556023,
+      "stability_time_s": 0.0,
+      "faithfulness_time_s": 0.0,
+      "sanity_time_s": 0.0,
+      "spearman_corr": -0.0634,
+      "top_k_overlap": 0.2,
+      "verdict": "Methods disagree on feature importance",
+      "shap_cv_mean": NaN,
+      "shap_lipschitz": NaN,
+      "shap_cosine": NaN,
+      "lime_cv_mean": NaN,
+      "lime_lipschitz": NaN,
+      "lime_cosine": NaN,
+      "shap_insertion_auc_mean": NaN,
+      "shap_deletion_auc_mean": NaN,
+      "lime_insertion_auc_mean": NaN,
+      "lime_deletion_auc_mean": NaN,
+      "shap_sanity_final_cosine": NaN,
+      "shap_sanity_data_rand_cosine": NaN,
+      "lime_sanity_final_cosine": NaN,
+      "lime_sanity_data_rand_cosine": NaN
+    },
+    {
+      "sample_idx": 246,
+      "predicted_class": "benign",
+      "prediction": 1,
+      "shap_time_s": 0.014614600000641076,
+      "lime_time_s": 0.016881200001080288,
+      "stability_time_s": 0.0,
+      "faithfulness_time_s": 0.0,
+      "sanity_time_s": 0.0,
+      "spearman_corr": 0.0265,
+      "top_k_overlap": 0.4,
+      "verdict": "Methods disagree on feature importance",
+      "shap_cv_mean": NaN,
+      "shap_lipschitz": NaN,
+      "shap_cosine": NaN,
+      "lime_cv_mean": NaN,
+      "lime_lipschitz": NaN,
+      "lime_cosine": NaN,
+      "shap_insertion_auc_mean": NaN,
+      "shap_deletion_auc_mean": NaN,
+      "lime_insertion_auc_mean": NaN,
+      "lime_deletion_auc_mean": NaN,
+      "shap_sanity_final_cosine": NaN,
+      "shap_sanity_data_rand_cosine": NaN,
+      "lime_sanity_final_cosine": NaN,
+      "lime_sanity_data_rand_cosine": NaN
+    }
+  ]
+}

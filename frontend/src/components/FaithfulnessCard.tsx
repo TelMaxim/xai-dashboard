@@ -95,9 +95,9 @@ export default function FaithfulnessCard({ result }: Props) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-gray-800">Faithfulness Curves</h2>
+        <h2 className="text-base font-semibold text-gray-800">Кривые достоверности(Faithfulness)</h2>
         <div className="flex gap-2">
-          {/* XAI method toggle */}
+          {/* Переключатель метода XAI */}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
             {(['shap', 'lime'] as XAIMethod[]).map((m) => (
               <button
@@ -111,7 +111,7 @@ export default function FaithfulnessCard({ result }: Props) {
               </button>
             ))}
           </div>
-          {/* Curve type toggle */}
+          {/* Переключатель типа Curve */}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
             {(['insertion', 'deletion'] as CurveType[]).map((ct) => (
               <button
@@ -128,7 +128,7 @@ export default function FaithfulnessCard({ result }: Props) {
         </div>
       </div>
 
-      {/* Chart */}
+      {/* График */}
       <Plot
         data={traces}
         layout={{
@@ -154,18 +154,18 @@ export default function FaithfulnessCard({ result }: Props) {
         style={{ width: '100%' }}
       />
 
-      {/* AUC table */}
+      {/* Таблица AUC  */}
       <div>
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
-          AUC Summary — {xaiMethod.toUpperCase()}
+          Сводка AUC — {xaiMethod.toUpperCase()}
         </p>
         <AucTable curves={curves} curveType={curveType} />
       </div>
 
       <p className="text-xs text-gray-400">
-        <span className="font-medium">Insertion:</span> higher AUC → features are sufficient for the prediction.&nbsp;
-        <span className="font-medium">Deletion:</span> lower AUC → features are necessary for the prediction.
-        Baselines replace masked features with zero, training-set mean/median, or Gaussian noise.
+        <span className="font-medium">Insertion:</span> более высокий AUC → признаки достаточны для предсказания.&nbsp;
+        <span className="font-medium">Deletion:</span> более низкий AUC → признаки необходимы для предсказания.
+        Baselines заменяют замаскированные признаки нулём, mean/median обучающей выборки или гауссовским шумом.
       </p>
     </div>
   )

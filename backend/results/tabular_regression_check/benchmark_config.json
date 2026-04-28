@@ -1,0 +1,10 @@
+{
+  "n_samples": 5,
+  "seed": 42,
+  "shap_samples": 50,
+  "lime_samples": 200,
+  "run_stability": false,
+  "run_faithfulness": false,
+  "run_sanity": false,
+  "timestamp": "2026-04-18T15:23:12"
+}

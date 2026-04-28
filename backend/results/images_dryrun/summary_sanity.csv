@@ -1,0 +1,4 @@
+method,ssim_final_mean,ssim_final_std,pearson_final_mean,pearson_final_std,spearman_final_mean,spearman_final_std,verdict_passed_count,n_images
+gradcam,0.1871,0.2063,-0.0808,0.2913,-0.0289,0.2862,4,6
+gradcam_pp,0.6967,0.0437,0.6252,0.0719,0.6262,0.0871,0,6
+guided_bp,0.2263,0.0774,0.5123,0.1575,0.3398,0.0691,5,6

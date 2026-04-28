@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function FeatureChart({ features, title }: Props) {
-  // Take top N by absolute importance (backend already sorts), reverse for top-at-top display
+  // Взять топ-N по абсолютной важности (бэкенд уже сортирует), развернуть для top-at-top отображения 
   const displayed = features.slice(0, MAX_FEATURES).reverse()
 
   const colors = displayed.map((f) => (f.importance >= 0 ? '#22c55e' : '#ef4444'))
@@ -23,7 +23,7 @@ export default function FeatureChart({ features, title }: Props) {
           x: displayed.map((f) => f.importance),
           y: displayed.map((f) => f.feature),
           marker: { color: colors },
-          hovertemplate: '<b>%{y}</b><br>Importance: %{x:.4f}<extra></extra>',
+          hovertemplate: '<b>%{y}</b><br>Важность: %{x:.4f}<extra></extra>',
         },
       ]}
       layout={{
@@ -31,7 +31,7 @@ export default function FeatureChart({ features, title }: Props) {
         margin: { l: 10, r: 30, t: 40, b: 40 },
         height: 460,
         yaxis: { automargin: true, tickfont: { size: 11 } },
-        xaxis: { title: 'Importance', zeroline: true, zerolinecolor: '#d1d5db' },
+        xaxis: { title: 'Важность', zeroline: true, zerolinecolor: '#d1d5db' },
         plot_bgcolor: '#f9fafb',
         paper_bgcolor: '#ffffff',
       }}
