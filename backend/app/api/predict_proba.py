@@ -27,7 +27,7 @@ def predict_proba(body: PredictProbaRequest) -> PredictProbaResponse:
 
     missing = [f for f in feature_names if f not in body.features]
     if missing:
-        raise HTTPException(status_code=422, detail=f"Missing features: {missing}")
+        raise HTTPException(status_code=422, detail=f"Отсутствуют признаки: {missing}")
 
     x_raw = np.array([body.features[f] for f in feature_names], dtype=np.float32)
     probs = adapter.predict_proba(x_raw.reshape(1, -1))[0]

@@ -42,11 +42,11 @@ function Spinner({ color = 'text-white' }: { color?: string }) {
 }
 
 const STAGE_LABELS: Record<TaskState, string> = {
-  PENDING: 'Queued…',
-  STARTED: 'Starting…',
+  PENDING: 'В очереди…',
+  STARTED: 'Запуск…',
   PROGRESS: '',
-  SUCCESS: 'Done',
-  FAILURE: 'Failed',
+  SUCCESS: 'Готово',
+  FAILURE: 'Ошибка',
 }
 
 function usePollTask<T>(
@@ -70,7 +70,7 @@ function usePollTask<T>(
           onSuccess(status.result as T)
         } else if (status.status === 'FAILURE') {
           clearInterval(pollRef.current!)
-          onFailure(status.error ?? 'Task failed')
+          onFailure(status.error ?? 'Задача завершилась с ошибкой')
         }
       } catch (err) {
         clearInterval(pollRef.current!)
@@ -86,7 +86,7 @@ function usePollTask<T>(
 export default function TabularTab() {
   const [file, setFile] = useState<File | null>(null)
 
-  // ── Main analysis ───────────────────────────────────────────────────────────
+  // ── Основной анализ ──────────────────────────────────────────────────────────
   const [result, setResult] = useState<TabularResult | null>(null)
   const [loadMode, setLoadMode] = useState<LoadMode>(null)
   const [taskState, setTaskState] = useState<TaskState | null>(null)
@@ -102,7 +102,7 @@ export default function TabularTab() {
     (s) => setStage(s),
   )
 
-  // ── Global SHAP ─────────────────────────────────────────────────────────────
+  // ── Глобальный SHAP ──────────────────────────────────────────────────────────
   const [globalSHAPResult, setGlobalSHAPResult] = useState<GlobalSHAPResult | null>(null)
   const [globalSHAPLoading, setGlobalSHAPLoading] = useState(false)
   const [globalSHAPStage, setGlobalSHAPStage] = useState<string | null>(null)
@@ -116,7 +116,7 @@ export default function TabularTab() {
     (s) => setGlobalSHAPStage(s),
   )
 
-  // ── Sanity check state ──────────────────────────────────────────────────────
+  // ── Проверка адекватности ────────────────────────────────────────────────────
   const [sanityResult, setSanityResult] = useState<SanityResult | null>(null)
   const [sanityLoading, setSanityLoading] = useState(false)
   const [sanityStage, setSanityStage] = useState<string | null>(null)
@@ -130,7 +130,7 @@ export default function TabularTab() {
     (s) => setSanityStage(s),
   )
 
-  // ── Stability state ─────────────────────────────────────────────────────────
+  // ── Анализ устойчивости ──────────────────────────────────────────────────────
   const [stabResult, setStabResult] = useState<StabilityResult | null>(null)
   const [stabLoading, setStabLoading] = useState(false)
   const [stabStage, setStabStage] = useState<string | null>(null)
@@ -144,7 +144,7 @@ export default function TabularTab() {
     (s) => setStabStage(s),
   )
 
-  // ── Faithfulness state ──────────────────────────────────────────────────────
+  // ── Анализ достоверности (faithfulness) ──────────────────────────────────────────
   const [faithResult, setFaithResult] = useState<FaithfulnessResult | null>(null)
   const [faithLoading, setFaithLoading] = useState(false)
   const [faithStage, setFaithStage] = useState<string | null>(null)
@@ -160,7 +160,7 @@ export default function TabularTab() {
 
   const loading = loadMode !== null
 
-  // ── Run handlers ────────────────────────────────────────────────────────────
+  // ── Обработчики запуска ──────────────────────────────────────────────────────
 
   async function run(withFile: boolean) {
     setLoadMode(withFile ? 'csv' : 'default')
@@ -182,7 +182,7 @@ export default function TabularTab() {
     setGlobalSHAPLoading(true)
     setGlobalSHAPError(null)
     setGlobalSHAPResult(null)
-    setGlobalSHAPStage('Queued…')
+    setGlobalSHAPStage('В очереди…')
     try {
       const predClass = result?.prediction ?? 0
       const submit = await submitGlobalSHAP(predClass)
@@ -198,7 +198,7 @@ export default function TabularTab() {
     setSanityLoading(true)
     setSanityError(null)
     setSanityResult(null)
-    setSanityStage('Queued…')
+    setSanityStage('В очереди…')
     try {
       const submit = await submitSanityChecks(file ?? undefined)
       setSanityTaskId(submit.task_id)
@@ -213,7 +213,7 @@ export default function TabularTab() {
     setStabLoading(true)
     setStabError(null)
     setStabResult(null)
-    setStabStage('Queued…')
+    setStabStage('В очереди…')
     try {
       const submit = await submitStability(file ?? undefined)
       setStabTaskId(submit.task_id)
@@ -228,7 +228,7 @@ export default function TabularTab() {
     setFaithLoading(true)
     setFaithError(null)
     setFaithResult(null)
-    setFaithStage('Queued…')
+    setFaithStage('В очереди…')
     try {
       const submit = await submitFaithfulness(file ?? undefined)
       setFaithTaskId(submit.task_id)
@@ -244,7 +244,7 @@ export default function TabularTab() {
       ? stage
       : taskState
         ? STAGE_LABELS[taskState]
-        : 'Analyzing…'
+        : 'Анализ…'
 
   const features = result ? (method === 'shap' ? result.shap_features : result.lime_features) : []
 
@@ -257,9 +257,9 @@ export default function TabularTab() {
 
   return (
     <div className="space-y-5">
-      {/* ── Upload ─────────────────────────────────────────────────── */}
+      {/* ── Загрузка файла ──────────────────────────────────────────── */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <h2 className="text-base font-semibold text-gray-800 mb-4">Input</h2>
+        <h2 className="text-base font-semibold text-gray-800 mb-4">Входные данные</h2>
         <div className="flex flex-wrap gap-3 items-center">
           <input
             type="file"
@@ -274,7 +274,7 @@ export default function TabularTab() {
             className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg
                        disabled:opacity-40 hover:bg-blue-700 transition-colors"
           >
-            {loadMode === 'csv' ? <><Spinner />{stageLabel}</> : 'Analyze CSV'}
+            {loadMode === 'csv' ? <><Spinner />{stageLabel}</> : 'Анализировать CSV'}
           </button>
           <button
             disabled={loading}
@@ -282,24 +282,24 @@ export default function TabularTab() {
             className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-lg
                        disabled:opacity-40 hover:bg-gray-200 transition-colors"
           >
-            {loadMode === 'default' ? <><Spinner color="text-gray-500" />{stageLabel}</> : 'Use Default Sample'}
+            {loadMode === 'default' ? <><Spinner color="text-gray-500" />{stageLabel}</> : 'Использовать пример'}
           </button>
         </div>
         <p className="text-xs text-gray-400 mt-3">
-          CSV must include all 30 breast&nbsp;cancer feature columns. Leave blank to run a
-          built-in example from the dataset.
+          CSV должен содержать все 30 столбцов признаков датасета breast&nbsp;cancer. Оставьте
+          пустым, чтобы запустить встроенный пример из датасета.
         </p>
       </div>
 
-      {/* ── Error ──────────────────────────────────────────────────── */}
+      {/* ── Ошибка ──────────────────────────────────────────────────── */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-          <span className="font-semibold">Error: </span>
+          <span className="font-semibold">Ошибка: </span>
           {error}
         </div>
       )}
 
-      {/* ── Progress card ──────────────────────────────────────────── */}
+      {/* ── Индикатор загрузки ───────────────────────────────────────── */}
       {loading && (
         <div className="bg-white rounded-xl border border-gray-200 p-8 shadow-sm">
           <div className="flex flex-col items-center gap-4 text-gray-500">
@@ -314,21 +314,21 @@ export default function TabularTab() {
             </svg>
             <div className="text-center">
               <p className="text-sm font-medium text-gray-700">{stageLabel}</p>
-              <p className="text-xs text-gray-400 mt-1">SHAP + LIME analysis takes 20–60 s</p>
+              <p className="text-xs text-gray-400 mt-1">Анализ SHAP + LIME занимает 20–60 с</p>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── Results ────────────────────────────────────────────────── */}
+      {/* ── Результаты ──────────────────────────────────────────────── */}
       {result && (
         <>
-          {/* Prediction card */}
+          {/* Карточка предсказания */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-            <h2 className="text-base font-semibold text-gray-800 mb-4">Prediction</h2>
+            <h2 className="text-base font-semibold text-gray-800 mb-4">Предсказание</h2>
             <div className="flex flex-wrap gap-8">
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Class</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Класс</p>
                 <p
                   className={`text-3xl font-bold mt-1 capitalize ${
                     result.predicted_class === 'benign' ? 'text-green-600' : 'text-red-600'
@@ -346,10 +346,10 @@ export default function TabularTab() {
             </div>
           </div>
 
-          {/* Feature importance chart */}
+          {/* График важности признаков */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-semibold text-gray-800">Feature Importance</h2>
+              <h2 className="text-base font-semibold text-gray-800">Важность признаков</h2>
               <div className="flex rounded-lg border border-gray-200 overflow-hidden">
                 {(['shap', 'lime'] as Method[]).map((m) => (
                   <button
@@ -366,29 +366,29 @@ export default function TabularTab() {
             </div>
             <FeatureChart
               features={features}
-              title={method === 'shap' ? 'SHAP Values — top 15' : 'LIME Weights — top 15'}
+              title={method === 'shap' ? 'Значения SHAP — топ 15' : 'Веса LIME — топ 15'}
             />
           </div>
 
           {/* SHAP Waterfall */}
           <WaterfallChart result={result} />
 
-          {/* What-If analysis */}
+          {/* Анализ «Что если» */}
           <WhatIfCard result={result} />
 
-          {/* Agreement metrics */}
+          {/* Метрики согласованности */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-            <h2 className="text-base font-semibold text-gray-800 mb-4">SHAP vs LIME Agreement</h2>
+            <h2 className="text-base font-semibold text-gray-800 mb-4">Согласованность SHAP и LIME</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
               <div className="bg-gray-50 rounded-lg p-4">
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Spearman ρ</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Спирман ρ</p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">
                   {result.agreement.spearman_correlation.toFixed(3)}
                 </p>
               </div>
               <div className="bg-gray-50 rounded-lg p-4">
                 <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">
-                  Top-{result.agreement.k} Overlap
+                  Top-{result.agreement.k} перекрытие
                 </p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">
                   {(result.agreement.top_k_overlap * 100).toFixed(0)}%
@@ -412,7 +412,7 @@ export default function TabularTab() {
           <div>
             <h2 className="text-base font-semibold text-gray-800">Global SHAP Beeswarm</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              GradientExplainer over 100 background samples — shows population-level feature impact
+              GradientExplainer по 100 фоновым образцам — влияние признаков на уровне всей выборки
             </p>
           </div>
           <button
@@ -427,29 +427,29 @@ export default function TabularTab() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                {globalSHAPStage ?? 'Running…'}
+                {globalSHAPStage ?? 'Выполняется…'}
               </span>
             ) : (
-              'Run Global SHAP'
+              'Запустить Global SHAP'
             )}
           </button>
         </div>
         {globalSHAPError && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 mt-3">
-            <span className="font-semibold">Error: </span>{globalSHAPError}
+            <span className="font-semibold">Ошибка: </span>{globalSHAPError}
           </div>
         )}
       </div>
 
       {globalSHAPResult && <GlobalSHAPCard result={globalSHAPResult} />}
 
-      {/* ── Sanity Checks ──────────────────────────────────────────── */}
+      {/* ── Проверка адекватности ────────────────────────────────────── */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-800">Sanity Checks</h2>
+            <h2 className="text-base font-semibold text-gray-800">Проверка адекватности (Sanity Checks)</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              Parameter randomization · data randomization (Adebayo et al. 2018)
+              Рандомизация параметров · рандомизация данных (Adebayo et al. 2018)
             </p>
           </div>
           <button
@@ -464,29 +464,29 @@ export default function TabularTab() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                {sanityStage ?? 'Running…'}
+                {sanityStage ?? 'Выполняется…'}
               </span>
             ) : (
-              'Run Sanity Checks'
+              'Запустить проверку'
             )}
           </button>
         </div>
         {sanityError && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 mt-3">
-            <span className="font-semibold">Error: </span>{sanityError}
+            <span className="font-semibold">Ошибка: </span>{sanityError}
           </div>
         )}
       </div>
 
       {sanityResult && <SanityCard result={sanityResult} />}
 
-      {/* ── Stability Analysis ─────────────────────────────────────── */}
+      {/* ── Анализ устойчивости ─────────────────────────────────────── */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-800">Stability Analysis</h2>
+            <h2 className="text-base font-semibold text-gray-800">Анализ устойчивости (Stability)</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              CV · Lipschitz estimate · cosine similarity (Alvarez-Melis &amp; Jaakkola 2018)
+              CV · оценка Липшица · косинусное сходство (Alvarez-Melis &amp; Jaakkola 2018)
             </p>
           </div>
           <button
@@ -501,29 +501,29 @@ export default function TabularTab() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                {stabStage ?? 'Running…'}
+                {stabStage ?? 'Выполняется…'}
               </span>
             ) : (
-              'Run Stability'
+              'Анализировать устойчивость'
             )}
           </button>
         </div>
         {stabError && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 mt-3">
-            <span className="font-semibold">Error: </span>{stabError}
+            <span className="font-semibold">Ошибка: </span>{stabError}
           </div>
         )}
       </div>
 
       {stabResult && <StabilityCard result={stabResult} />}
 
-      {/* ── Faithfulness Analysis ───────────────────────────────────── */}
+      {/* ── Анализ достоверности (faithfulness) ──────────────────────────── */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h2 className="text-base font-semibold text-gray-800">Faithfulness Analysis</h2>
+            <h2 className="text-base font-semibold text-gray-800">Анализ достоверности (Faithfulness)</h2>
             <p className="text-xs text-gray-400 mt-0.5">
-              Insertion / deletion curves across 4 baseline strategies (Petsiuk et al. 2018)
+              Кривые insertion/deletion по 4 базовым стратегиям (Petsiuk et al. 2018)
             </p>
           </div>
           <button
@@ -538,16 +538,16 @@ export default function TabularTab() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                {faithStage ?? 'Running…'}
+                {faithStage ?? 'Выполняется…'}
               </span>
             ) : (
-              'Run Faithfulness'
+              'Запустить анализ'
             )}
           </button>
         </div>
         {faithError && (
           <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700 mt-3">
-            <span className="font-semibold">Error: </span>{faithError}
+            <span className="font-semibold">Ошибка: </span>{faithError}
           </div>
         )}
       </div>

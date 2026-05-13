@@ -4,7 +4,7 @@ from app.services.adapters.base import ModelAdapter
 
 
 class SklearnAdapter(ModelAdapter):
-    """Wraps any sklearn-compatible classifier (has predict_proba)."""
+    """Оборачивает любой sklearn-совместимый классификатор (с методом predict_proba)."""
 
     def __init__(
         self,
@@ -15,7 +15,7 @@ class SklearnAdapter(ModelAdapter):
         self._model = model
         self._feature_names = feature_names
         self._background_data = background_data
-        # Infer num_classes from a single dummy prediction
+        # Определяем num_classes из одного пробного предсказания
         sample = background_data[:1]
         self._num_classes: int = self._model.predict_proba(sample).shape[1]
 

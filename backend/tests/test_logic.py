@@ -1,6 +1,6 @@
 """
-Unit tests for pure-logic functions that do not require loaded models.
-Run from the backend/ directory:  pytest
+Юнит-тесты для чистых логических функций, не требующих загрузки моделей.
+Запускать из директории backend/: pytest
 """
 import numpy as np
 import pandas as pd
@@ -28,33 +28,33 @@ def _make_csv(cols: list[str]) -> bytes:
 
 def test_verdict_high():
     m = AgreementMetrics(spearman_correlation=0.8, top_k_overlap=0.8, k=5)
-    assert _verdict(m) == "High consistency between methods"
+    assert _verdict(m) == "Высокая согласованность методов"
 
 
 def test_verdict_moderate():
     m = AgreementMetrics(spearman_correlation=0.5, top_k_overlap=0.5, k=5)
-    assert _verdict(m) == "Moderate consistency between methods"
+    assert _verdict(m) == "Умеренная согласованность методов"
 
 
 def test_verdict_low():
     m = AgreementMetrics(spearman_correlation=0.1, top_k_overlap=0.2, k=5)
-    assert _verdict(m) == "Methods disagree on feature importance"
+    assert _verdict(m) == "Методы расходятся в оценке важности признаков"
 
 
 def test_verdict_high_requires_both_thresholds():
-    # High Spearman but low overlap must NOT produce a High verdict
+    # Высокий Spearman, но низкое совпадение топа — НЕ должен давать "высокую" согласованность
     m = AgreementMetrics(spearman_correlation=0.9, top_k_overlap=0.4, k=5)
-    assert _verdict(m) != "High consistency between methods"
+    assert _verdict(m) != "Высокая согласованность методов"
 
 
 def test_verdict_boundary_high():
     m = AgreementMetrics(spearman_correlation=0.7, top_k_overlap=0.6, k=5)
-    assert _verdict(m) == "High consistency between methods"
+    assert _verdict(m) == "Высокая согласованность методов"
 
 
 def test_verdict_boundary_moderate():
     m = AgreementMetrics(spearman_correlation=0.4, top_k_overlap=0.4, k=5)
-    assert _verdict(m) == "Moderate consistency between methods"
+    assert _verdict(m) == "Умеренная согласованность методов"
 
 
 # ── Agreement metrics ─────────────────────────────────────────────────────────
@@ -107,11 +107,11 @@ def test_csv_missing_columns_raises_400(feature_names):
     with pytest.raises(HTTPException) as exc_info:
         _parse_csv(_make_csv(["wrong_column"]), feature_names)
     assert exc_info.value.status_code == 400
-    assert "missing" in exc_info.value.detail.lower()
+    assert "отсутствует" in exc_info.value.detail.lower()
 
 
 def test_csv_headers_only_raises_400(feature_names):
-    # CSV with correct columns but zero data rows
+    # CSV с правильными столбцами, но без строк данных
     content = pd.DataFrame(columns=feature_names).to_csv(index=False).encode()
     with pytest.raises(HTTPException) as exc_info:
         _parse_csv(content, feature_names)
@@ -119,8 +119,8 @@ def test_csv_headers_only_raises_400(feature_names):
 
 
 def test_csv_column_order_independent(feature_names):
-    # Columns in reversed order must still produce correct array
+    # Столбцы в обратном порядке должны давать корректный массив
     reversed_names = list(reversed(feature_names))
     x = _parse_csv(_make_csv(reversed_names), feature_names)
-    # All values are 1.0 regardless of column order
+    # Все значения равны 1.0 независимо от порядка столбцов
     assert np.all(x == pytest.approx(1.0))

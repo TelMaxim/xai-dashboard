@@ -1,14 +1,14 @@
 """
-Faithfulness evaluation via insertion / deletion curves (Petsiuk et al. 2018).
+Оценка достоверности (faithfulness) через кривые включения/исключения (Petsiuk et al. 2018).
 
-For each baseline strategy the service computes two curves over the fraction
-of features revealed (insertion) or removed (deletion):
-  - insertion: start from a fully-masked sample, reveal features in order of
-    descending |importance| one at a time, record P(pred_class) at each step.
-  - deletion: start from the full sample, mask features in the same order.
+Для каждой базовой стратегии вычисляются две кривые по доле раскрытых (включение)
+или удалённых (исключение) признаков:
+  - включение: начинаем с полностью замаскированного образца, раскрываем признаки
+    в порядке убывания |важности| по одному, записываем P(pred_class) на каждом шаге.
+  - исключение: начинаем с полного образца, маскируем признаки в том же порядке.
 
-AUC is computed with the trapezoidal rule over steps ∈ [0, 1].
-Higher insertion-AUC and lower deletion-AUC indicate a more faithful explanation.
+AUC вычисляется методом трапеций по шагам из [0, 1].
+Высокий AUC включения и низкий AUC исключения указывают на более точное объяснение.
 """
 from collections.abc import Callable
 
@@ -39,7 +39,7 @@ def _curves(
     adapter: ModelAdapter,
     pred_class: int,
 ) -> tuple[list[float], list[float]]:
-    """Return (insertion_probs, deletion_probs), each of length n_features+1."""
+    """Возвращает (insertion_probs, deletion_probs), каждый длиной n_features+1."""
     n = len(x_raw)
     x_ins = baseline.copy()
     x_del = x_raw.copy()

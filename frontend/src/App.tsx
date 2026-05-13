@@ -5,8 +5,8 @@ import TabularTab from './components/TabularTab'
 type Tab = 'tabular' | 'images'
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'tabular', label: 'Tabular Data' },
-  { id: 'images', label: 'Images' },
+  { id: 'tabular', label: 'Табличные данные' },
+  { id: 'images', label: 'Изображения' },
 ]
 
 export default function App() {
@@ -18,7 +18,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-6 py-4">
           <h1 className="text-xl font-bold text-gray-900">XAI Dashboard</h1>
           <p className="text-xs text-gray-400 mt-0.5">
-            Explainable AI — SHAP · LIME · Grad-CAM · Grad-CAM ++ · Guided Backprop
+            Объяснимый ИИ — SHAP · LIME · Grad-CAM · Grad-CAM++ · Guided Backprop
           </p>
         </div>
       </header>

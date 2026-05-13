@@ -1,26 +1,26 @@
-# Reproducibility Guide
+# Руководство по воспроизводимости
 
-This document provides the exact steps needed to reproduce every experiment and
-result reported in the thesis, starting from a clean machine.
+Данный документ содержит точные шаги для воспроизведения всех экспериментов и
+результатов, представленных в диссертации, начиная с чистой машины.
 
 ---
 
-## 1. Environment
+## 1. Окружение
 
-### System requirements
+### Системные требования
 
-| Requirement | Minimum | Tested on |
-|-------------|---------|-----------|
-| OS | Linux, macOS, or Windows 10+ | Windows 11 Pro 10.0.26100 |
+| Требование | Минимум | Протестировано на |
+|------------|---------|-------------------|
+| ОС | Linux, macOS или Windows 10+ | Windows 11 Pro 10.0.26100 |
 | Python | 3.11 | 3.11.9 |
 | Node.js | 18 | 18 LTS |
-| RAM | 4 GB | 16 GB |
-| Disk | 5 GB | — |
-| GPU | not required | CPU-only |
+| ОЗУ | 4 ГБ | 16 ГБ |
+| Диск | 5 ГБ | — |
+| GPU | не требуется | только CPU |
 
-### Python dependencies (pinned)
+### Python-зависимости (зафиксированные версии)
 
-All dependencies are pinned in [`backend/requirements.txt`](backend/requirements.txt):
+Все зависимости зафиксированы в [`backend/requirements.txt`](backend/requirements.txt):
 
 ```
 fastapi==0.111.0
@@ -37,11 +37,13 @@ numpy==1.26.4
 pandas==2.2.2
 pillow==10.3.0
 scipy==1.13.0
+scikit-image==0.24.0
 celery==5.3.6
 redis==5.0.1
+matplotlib==3.9.0
 ```
 
-Install into a dedicated virtual environment:
+Установка в отдельное виртуальное окружение:
 
 ```bash
 cd backend
@@ -52,42 +54,46 @@ pip install -r requirements.txt
 
 ---
 
-## 2. Dataset
+## 2. Датасет
 
-The breast cancer dataset is loaded directly from scikit-learn:
+Датасет Breast Cancer загружается напрямую из scikit-learn:
 
 ```python
 from sklearn.datasets import load_breast_cancer
 data = load_breast_cancer()
-# 569 samples, 30 features, 2 classes (0=malignant, 1=benign)
+# 569 сэмплов, 30 признаков, 2 класса (0=malignant, 1=benign)
 ```
 
-No external data download is required.
+Внешняя загрузка данных не требуется.
+
+Для имиджевого бенчмарка используются 6 тестовых изображений из
+`backend/sample_data/images/`: `bicycle.jpg`, `car.jpg`, `cat.jpg`,
+`flyyy.jpg`, `labrador_main_m.png`, `wallclock.jpg`.
 
 ---
 
-## 3. Model Training
+## 3. Обучение модели
 
-Train the MLP and generate all artifacts with a fixed random seed:
+Обучение MLP и генерация всех артефактов с фиксированным seed:
 
 ```bash
 cd backend
 python scripts/train_tabular_model.py
 ```
 
-**Reproducibility parameters (hard-coded in script):**
+**Параметры воспроизводимости (зашиты в скрипт):**
 
-| Parameter | Value |
-|-----------|-------|
+| Параметр | Значение |
+|----------|----------|
 | Seed | 42 |
-| Train / test split | 80 / 20, stratified |
-| Architecture | 30→64→32→2, ReLU activations |
-| Optimizer | Adam, lr=0.001 |
+| Train / test split | 80 / 20, стратифицированный |
+| Архитектура | 30->64->32->2, ReLU активации |
+| Оптимизатор | Adam, lr=0.001 |
 | Loss | CrossEntropyLoss |
-| Epochs | 100 |
+| Эпох | 100 |
 | Batch size | 32 |
 
-**Expected output:**
+**Ожидаемый вывод:**
 
 ```
 Epoch  20/100  loss=3.2841
@@ -99,68 +105,67 @@ Test accuracy: 0.9912
 Artifacts saved to .../backend/artifacts
 ```
 
-Exact test accuracy may differ by ±0.5 % across hardware due to floating-point
-non-determinism in PyTorch on CPU.
+Точное значение test accuracy может отличаться на ±0.5% на разном железе из-за
+особенностей floating-point в PyTorch на CPU.
 
-**Generated artifacts:**
+**Сгенерированные артефакты:**
 
 ```
 backend/artifacts/
-├── tabular_model.pt     # PyTorch state dict
-├── scaler.pkl           # Fitted StandardScaler (mean + std of training set)
-└── feature_names.pkl    # Ordered list of 30 feature names
++-- tabular_model.pt     # PyTorch state dict
++-- scaler.pkl           # Обученный StandardScaler
++-- feature_names.pkl    # Упорядоченный список 30 признаков
 ```
 
 ---
 
-## 4. Running the Test Suite
+## 4. Запуск тестового набора
 
-Verify that the pure-logic metric functions are correct (no virtual environment
-required — only `numpy` and `scipy`):
+Проверка корректности чистой логики метрик (виртуальное окружение не обязательно —
+нужны только `numpy` и `scipy`):
 
 ```bash
 cd backend
-pip install pytest numpy scipy   # if not already installed globally
+pip install pytest numpy scipy   # если ещё не установлено глобально
 pytest tests/test_metrics.py -v
 ```
 
-Expected: **37 passed** in < 1 s.
+Ожидается: **37 passed** менее чем за 1 с.
 
-To also run the CSV and agreement tests (requires `fastapi`, `pydantic`,
-`scikit-learn`):
+Для запуска CSV и agreement тестов (требуется `fastapi`, `pydantic`, `scikit-learn`):
 
 ```bash
 source .venv/bin/activate
 pytest -v
 ```
 
-Expected: **52 passed** (15 in `test_logic.py` + 37 in `test_metrics.py`).
+Ожидается: **52 passed** (15 в `test_logic.py` + 37 в `test_metrics.py`).
 
 ---
 
-## 5. Starting the Full Application
+## 5. Запуск полного приложения
 
-### Option A — Docker (recommended)
+### Вариант А — Docker (рекомендуется)
 
 ```bash
 docker compose up --build
 ```
 
-Wait for all services to report healthy, then open http://localhost:3000.
+Дождитесь, пока все сервисы сообщат о готовности, затем откройте http://localhost:3000.
 
-### Option B — Local processes
+### Вариант Б — Локальные процессы
 
-**Terminal 1 — Redis:**
+**Терминал 1 — Redis:**
 
 ```bash
 # Linux / macOS
 redis-server
 
-# Windows (requires WSL or Redis for Windows)
+# Windows (требуется WSL или Redis for Windows)
 redis-server.exe
 ```
 
-**Terminal 2 — Backend API:**
+**Терминал 2 — Backend API:**
 
 ```bash
 cd backend
@@ -168,7 +173,7 @@ source .venv/bin/activate
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-**Terminal 3 — Celery worker:**
+**Терминал 3 — Celery worker:**
 
 ```bash
 cd backend
@@ -176,7 +181,7 @@ source .venv/bin/activate
 celery -A app.worker worker --loglevel=info --pool=solo
 ```
 
-**Terminal 4 — Frontend:**
+**Терминал 4 — Фронтенд:**
 
 ```bash
 cd frontend
@@ -184,16 +189,13 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Открыть http://localhost:5173.
 
 ---
 
-## 6. Reproducing the Benchmark Results
+## 6. Воспроизведение табличного бенчмарка
 
-The benchmark CLI runs all XAI analyses in a controlled loop and writes
-machine-readable CSV reports.
-
-### Standard benchmark (agreement + stability + faithfulness, 20 samples)
+### Стандартный прогон (agreement + stability + faithfulness, 20 сэмплов)
 
 ```bash
 cd backend
@@ -206,9 +208,9 @@ python scripts/benchmark.py \
     --out results/standard
 ```
 
-Runtime: approximately 10–20 minutes on a modern CPU.
+Время выполнения: около 10–20 минут на современном CPU.
 
-### Minimal benchmark (agreement only, 5 samples — fast sanity check)
+### Минимальный прогон (только agreement, 5 сэмплов — быстрая проверка)
 
 ```bash
 python scripts/benchmark.py \
@@ -219,9 +221,9 @@ python scripts/benchmark.py \
     --out results/minimal
 ```
 
-Runtime: approximately 2–5 minutes.
+Время выполнения: около 2–5 минут.
 
-### Full benchmark (including sanity checks)
+### Полный прогон (включая sanity checks)
 
 ```bash
 python scripts/benchmark.py \
@@ -231,72 +233,165 @@ python scripts/benchmark.py \
     --out results/full
 ```
 
-Runtime: approximately 30–60 minutes (sanity checks retrain the model per sample).
+Время выполнения: около 30–60 минут (sanity переобучает модель на каждый сэмпл).
 
-### Output structure
+### Структура вывода
 
 ```
 results/standard/
-├── benchmark_config.json    # Exact config — use this to reproduce the run
-├── per_sample.csv           # One row per sample with all metrics
-├── summary.csv              # Mean / std / min / max for every metric
-└── report.json              # Full structured report
++-- benchmark_config.json    # Точная конфигурация для воспроизведения
++-- per_sample.csv           # Одна строка на сэмпл со всеми метриками
++-- summary.csv              # Mean / std / min / max для каждой метрики
++-- report.json              # Полный структурированный отчёт
 ```
-
-To reproduce a previous run exactly, pass the same `--seed` and check that
-`benchmark_config.json` matches.
 
 ---
 
-## 7. Reproducing a Single Sample Explanation
+## 7. Воспроизведение имиджевого бенчмарка
 
-The `/api/tabular/analyze?sync=true` endpoint can be called directly without
-the browser:
+### Полный прогон (6 изображений × 3 метода × 3 базовые стратегии + sanity)
 
 ```bash
-# Analyze the built-in default sample (first row of breast_cancer dataset)
+cd backend
+source .venv/bin/activate
+python scripts/benchmark.py \
+    --images \
+    --seed 42 \
+    --yes \
+    --out results/images_run
+```
+
+Время выполнения: около 90 секунд на CPU (все 6 изображений).
+
+### Частичный прогон (только faithfulness)
+
+```bash
+python scripts/benchmark.py \
+    --images \
+    --no-sanity-images \
+    --yes \
+    --seed 42 \
+    --out results/img_faith_only
+```
+
+### Частичный прогон (только sanity)
+
+```bash
+python scripts/benchmark.py \
+    --images \
+    --no-faithfulness-images \
+    --yes \
+    --seed 42 \
+    --out results/img_sanity_only
+```
+
+### Структура вывода
+
+```
+results/images_run/
++-- benchmark_config.json
++-- per_image_faithfulness.csv     # image, method, baseline, insertion_auc, deletion_auc
++-- per_image_sanity.csv           # image, method, stage_idx, stage_label, ssim, pearson, spearman
++-- per_image_sanity_wide.csv      # Финальные метрики + runtime_ms
++-- per_image_timing.csv           # Замеры времени
++-- summary_faithfulness.csv       # Mean +/- std по методу и baseline
++-- summary_sanity.csv             # Mean +/- std SSIM по методу
++-- plots/
+|   +-- faithfulness_by_method.png
+|   +-- sanity_cascade_mean.png
+|   +-- sanity_final_distribution.png
++-- statistical_report.md          # Wilcoxon тесты + Holm-Bonferroni поправка
+```
+
+### Проверка воспроизводимости (diff)
+
+Два запуска с одинаковым `--seed` должны давать идентичные CSV:
+
+```bash
+python scripts/benchmark.py --images --yes --seed 42 --out results/run_a
+python scripts/benchmark.py --images --yes --seed 42 --out results/run_b
+
+diff results/run_a/per_image_faithfulness.csv results/run_b/per_image_faithfulness.csv
+diff results/run_a/per_image_sanity.csv       results/run_b/per_image_sanity.csv
+# Оба diff должны вернуть пустой вывод (идентично)
+```
+
+### Запуск только статистических тестов (на готовых CSV)
+
+```bash
+python scripts/statistical_tests.py --results-dir results/images_run
+# Записывает results/images_run/statistical_report.md
+```
+
+---
+
+## 8. Воспроизведение одного объяснения (табличный)
+
+Endpoint `/api/tabular/analyze?sync=true` можно вызвать напрямую без браузера:
+
+```bash
+# Анализ встроенного сэмпла по умолчанию
 curl -X POST http://localhost:8000/api/tabular/analyze?sync=true
 
-# Analyze a custom CSV row
+# Анализ кастомного CSV-файла
 curl -X POST http://localhost:8000/api/tabular/analyze?sync=true \
      -F "file=@backend/sample_data/sample_breast_cancer.csv"
 ```
 
-The `sample_breast_cancer.csv` file contains two representative rows (one
-malignant, one benign) from the dataset.
+Файл `sample_breast_cancer.csv` содержит две репрезентативные строки
+(одна malignant, одна benign).
 
 ---
 
-## 8. Reproducing Global SHAP
+## 9. Воспроизведение Global SHAP
 
 ```bash
 curl -X POST "http://localhost:8000/api/tabular/global-shap?sync=true&pred_class=0&n_samples=100"
 ```
 
-This runs `shap.GradientExplainer` over 100 background samples and returns the
-full SHAP matrix.  The result is deterministic (fixed seed in the service layer).
+Использует `shap.GradientExplainer` на 100 фоновых сэмплах. Результат детерминирован
+(фиксированный seed в сервисном слое).
 
 ---
 
-## 9. Known Non-Determinism Sources
+## 10. Воспроизведение имиджевого объяснения (через API)
 
-| Source | Effect | Mitigation |
-|--------|--------|-----------|
-| PyTorch CPU floating-point | ±0.5 % in test accuracy | Accept; use `torch.manual_seed(42)` |
-| SHAP KernelExplainer | Small variance across runs | Fixed `np.random.seed` per call in stability/sanity |
-| LIME | Variance from sampling | Fixed `random_state=42` |
-| Sanity data-randomization | Label shuffle varies | Fixed `np.random.seed(42)` in service |
-| Benchmark sampling | Which samples are chosen | Controlled by `--seed` flag |
+```bash
+# Grad-CAM, слой layer4
+curl -X POST "http://localhost:8000/api/image/analyze?sync=true&method=gradcam&layer=layer4" \
+     -F "file=@backend/sample_data/images/cat.jpg"
 
-For the thesis tables, all numbers were generated with `--seed 42` and the
-model trained with `SEED=42` (default in `train_tabular_model.py`).
+# Faithfulness для изображения (gaussian_blur baseline)
+curl -X POST "http://localhost:8000/api/image/faithfulness?sync=true&method=gradcam&baseline=gaussian_blur" \
+     -F "file=@backend/sample_data/images/cat.jpg"
+
+# Sanity check для изображения
+curl -X POST "http://localhost:8000/api/image/sanity?sync=true&method=gradcam&target_layer=layer4" \
+     -F "file=@backend/sample_data/images/cat.jpg"
+```
 
 ---
 
-## 10. Verifying Artifact Integrity
+## 11. Известные источники недетерминизма
 
-After training, verify the artifacts load and produce the expected prediction on
-the default sample:
+| Источник | Эффект | Меры |
+|----------|--------|------|
+| PyTorch CPU floating-point | ±0.5% в test accuracy | Принять; использовать `torch.manual_seed(42)` |
+| SHAP KernelExplainer | Небольшая дисперсия между запусками | Фиксированный `np.random.seed` в stability/sanity |
+| LIME | Дисперсия из-за сэмплирования | Фиксированный `random_state=42` |
+| Sanity data-randomization | Вариация перемешивания меток | Фиксированный `np.random.seed(42)` в сервисе |
+| Benchmark sampling | Выбор сэмплов | Управляется флагом `--seed` |
+| Image sanity cascade | Порядок рандомизации | `torch.manual_seed(42 + stage_idx)` на каждой стадии |
+| Image faithfulness | Нет случайности | Полностью детерминировано (чистая математика) |
+
+Все числа для таблиц диссертации получены с `--seed 42` и моделью,
+обученной с `SEED=42` (по умолчанию в `train_tabular_model.py`).
+
+---
+
+## 12. Проверка целостности артефактов
+
+После обучения проверьте, что артефакты загружаются и дают ожидаемое предсказание:
 
 ```bash
 cd backend
@@ -311,27 +406,27 @@ adapter = _cache["tabular_adapter"]
 x = load_breast_cancer().data[0].astype(np.float32)
 probs = adapter.predict_proba(x.reshape(1, -1))[0]
 pred = probs.argmax()
-print(f"Sample 0 — prediction: {'benign' if pred == 1 else 'malignant'}")
+print(f"Sample 0 -- prediction: {'benign' if pred == 1 else 'malignant'}")
 print(f"Probabilities: malignant={probs[0]:.4f}  benign={probs[1]:.4f}")
 EOF
 ```
 
-Expected output (exact probabilities may differ slightly across hardware):
+Ожидаемый вывод (точные вероятности могут незначительно отличаться на разном железе):
 
 ```
-Sample 0 — prediction: malignant
+Sample 0 -- prediction: malignant
 Probabilities: malignant=0.97xx  benign=0.02xx
 ```
 
 ---
 
-## 11. Version Control
+## 13. Контроль версий
 
-All source code, pinned dependencies, and training scripts are committed to the
-repository.  The `artifacts/` directory is intentionally excluded from version
-control (generated by `train_tabular_model.py`).
+Весь исходный код, зафиксированные зависимости и скрипты обучения хранятся в
+репозитории. Директория `artifacts/` исключена из версионного контроля
+(генерируется скриптом `train_tabular_model.py`).
 
-To reproduce the full artefact set from scratch on a fresh clone:
+Для полного воспроизведения на чистом клоне:
 
 ```bash
 git clone <repo-url>

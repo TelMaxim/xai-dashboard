@@ -18,7 +18,7 @@ _VALID_BASELINES = {"zero", "mean", "gaussian_blur"}
 
 
 def _np_to_tensor(img_np: np.ndarray) -> torch.Tensor:
-    """(H,W,3) float32 [0,1] → (1,3,H,W) normalized tensor."""
+    """(H,W,3) float32 [0,1] -> (1,3,H,W) нормализованный тензор."""
     img = (img_np - _IMAGENET_MEAN) / _IMAGENET_STD
     return torch.from_numpy(img.transpose(2, 0, 1)).unsqueeze(0)
 
@@ -31,7 +31,7 @@ def _make_baseline(img_np: np.ndarray, baseline: str) -> np.ndarray:
     if baseline == "gaussian_blur":
         from scipy.ndimage import gaussian_filter
         return gaussian_filter(img_np, sigma=[30, 30, 0]).astype(np.float32)
-    raise ValueError(f"Unknown baseline '{baseline}'. Choose from: {sorted(_VALID_BASELINES)}")
+    raise ValueError(f"Неизвестный baseline '{baseline}'. Допустимые значения: {sorted(_VALID_BASELINES)}")
 
 
 def _get_prob(model, img_np: np.ndarray, class_idx: int) -> float:
@@ -50,10 +50,10 @@ def compute_image_insertion_deletion(
     class_idx: int,
     n_steps: int,
 ) -> tuple[list[float], list[float], list[float]]:
-    """Return (fractions, insertion_probs, deletion_probs)."""
+    """Возвращает (fractions, insertion_probs, deletion_probs)."""
     h, w = heatmap.shape
     n_pixels = h * w
-    pixel_order = heatmap.flatten().argsort()[::-1].copy()  # most important first
+    pixel_order = heatmap.flatten().argsort()[::-1].copy()  # наиболее важные пиксели первыми
 
     step_sizes = np.linspace(0, n_pixels, n_steps + 1, dtype=int)
 
@@ -89,7 +89,7 @@ def compute_faithfulness(
     n_steps: int = 50,
 ) -> ImageFaithfulnessResponse:
     if baseline not in _VALID_BASELINES:
-        raise ValueError(f"Unknown baseline '{baseline}'. Choose from: {sorted(_VALID_BASELINES)}")
+        raise ValueError(f"Неизвестный baseline '{baseline}'. Допустимые значения: {sorted(_VALID_BASELINES)}")
 
     img_np, heatmap, pred_class, _conf, class_name = get_heatmap_and_image(
         image_bytes, method=method, layer=layer
@@ -109,7 +109,7 @@ def compute_faithfulness(
     deletion_auc = float(_trapz(del_arr, fracs_arr))
 
     logger.info(
-        "Image faithfulness: method=%s layer=%s baseline=%s ins_auc=%.4f del_auc=%.4f",
+        "Faithfulness изображения: method=%s layer=%s baseline=%s ins_auc=%.4f del_auc=%.4f",
         method, layer, baseline, insertion_auc, deletion_auc,
     )
 

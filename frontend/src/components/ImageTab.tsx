@@ -21,11 +21,11 @@ function Spinner() {
 }
 
 const STAGE_LABELS: Record<TaskState, string> = {
-  PENDING: 'Queued…',
-  STARTED: 'Starting…',
+  PENDING: 'В очереди…',
+  STARTED: 'Запуск…',
   PROGRESS: '',
-  SUCCESS: 'Done',
-  FAILURE: 'Failed',
+  SUCCESS: 'Готово',
+  FAILURE: 'Ошибка',
 }
 
 const METHOD_LABELS: Record<CAMMethod, string> = {
@@ -47,12 +47,12 @@ export default function ImageTab() {
   const [taskId, setTaskId] = useState<string | null>(null)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // ── CAM controls ────────────────────────────────────────────────────────────
+  // ── Управление методом CAM ──────────────────────────────────────────────────
   const [camMethod, setCamMethod] = useState<CAMMethod>('gradcam')
   const [camLayer, setCamLayer] = useState<LayerChoice>('layer4')
   const [opacity, setOpacity] = useState(0.6)
 
-  // ── Faithfulness state ───────────────────────────────────────────────────────
+  // ── Состояние анализа достоверности ──────────────────────────────────────────────
   const [faithBaseline, setFaithBaseline] = useState<'zero' | 'mean' | 'gaussian_blur'>('zero')
   const [faithResult, setFaithResult] = useState<ImageFaithfulnessResult | null>(null)
   const [faithLoading, setFaithLoading] = useState(false)
@@ -60,7 +60,7 @@ export default function ImageTab() {
   const [faithTaskId, setFaithTaskId] = useState<string | null>(null)
   const faithPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // ── Sanity state ─────────────────────────────────────────────────────────────
+  // ── Состояние проверки адекватности ────────────────────────────────────────
   const [sanityResult, setSanityResult] = useState<ImageSanityResult | null>(null)
   const [sanityLoading, setSanityLoading] = useState(false)
   const [sanityStage, setSanityStage] = useState<string | null>(null)
@@ -68,7 +68,7 @@ export default function ImageTab() {
   const [sanityTaskId, setSanityTaskId] = useState<string | null>(null)
   const sanityPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // ── Polling loop ────────────────────────────────────────────────────────────
+  // ── Опрос задачи основного анализа ─────────────────────────────────────────
   useEffect(() => {
     if (!taskId) return
 
@@ -88,7 +88,7 @@ export default function ImageTab() {
           setLoading(false)
         } else if (status.status === 'FAILURE') {
           clearInterval(pollRef.current!)
-          setError(status.error ?? 'Analysis failed')
+          setError(status.error ?? 'Анализ завершился с ошибкой')
           setTaskId(null)
           setStage(null)
           setTaskState(null)
@@ -109,7 +109,7 @@ export default function ImageTab() {
     }
   }, [taskId])
 
-  // ── Faithfulness polling ──────────────────────────────────────────────────
+  // ── Опрос задачи faithfulness ───────────────────────────────────────────────
   useEffect(() => {
     if (!faithTaskId) return
 
@@ -123,7 +123,7 @@ export default function ImageTab() {
           setFaithLoading(false)
         } else if (status.status === 'FAILURE') {
           clearInterval(faithPollRef.current!)
-          setFaithError(status.error ?? 'Faithfulness computation failed')
+          setFaithError(status.error ?? 'Ошибка при вычислении faithfulness')
           setFaithTaskId(null)
           setFaithLoading(false)
         }
@@ -154,7 +154,7 @@ export default function ImageTab() {
     }
   }
 
-  // ── Sanity polling ────────────────────────────────────────────────────────
+  // ── Опрос задачи sanity ─────────────────────────────────────────────────────
   useEffect(() => {
     if (!sanityTaskId) return
 
@@ -171,7 +171,7 @@ export default function ImageTab() {
           setSanityLoading(false)
         } else if (status.status === 'FAILURE') {
           clearInterval(sanityPollRef.current!)
-          setSanityError(status.error ?? 'Sanity check failed')
+          setSanityError(status.error ?? 'Ошибка при проверке адекватности')
           setSanityTaskId(null)
           setSanityStage(null)
           setSanityLoading(false)
@@ -211,6 +211,7 @@ export default function ImageTab() {
     setFile(f)
     if (preview) URL.revokeObjectURL(preview)
     setPreview(URL.createObjectURL(f))
+    // Сбрасываем все результаты при смене файла
     setResult(null)
     setError(null)
     setFaithResult(null)
@@ -241,15 +242,15 @@ export default function ImageTab() {
       ? stage
       : taskState
         ? STAGE_LABELS[taskState]
-        : 'Analyzing…'
+        : 'Анализ…'
 
   return (
     <div className="space-y-5">
-      {/* ── Upload + CAM controls ──────────────────────────────────── */}
+      {/* ── Загрузка + управление CAM ──────────────────────────────── */}
       <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
-        <h2 className="text-base font-semibold text-gray-800">Upload Image</h2>
+        <h2 className="text-base font-semibold text-gray-800">Загрузить изображение</h2>
 
-        {/* File picker + analyze button */}
+        {/* Выбор файла и кнопка анализа */}
         <div className="flex flex-wrap gap-3 items-center">
           <input
             type="file"
@@ -270,15 +271,15 @@ export default function ImageTab() {
                 {stageLabel}
               </>
             ) : (
-              'Analyze Image'
+              'Анализировать'
             )}
           </button>
         </div>
 
-        {/* CAM method selector */}
+        {/* Выбор метода CAM */}
         <div className="flex flex-wrap gap-6 items-start">
           <div>
-            <p className="text-xs font-medium text-gray-500 mb-1.5">Method</p>
+            <p className="text-xs font-medium text-gray-500 mb-1.5">Метод</p>
             <div className="flex rounded-lg border border-gray-200 overflow-hidden">
               {(['gradcam', 'gradcam_pp', 'guided_bp'] as CAMMethod[]).map((m) => (
                 <button
@@ -296,9 +297,9 @@ export default function ImageTab() {
 
           <div
             className={camMethod === 'guided_bp' ? 'opacity-40 pointer-events-none' : ''}
-            title={camMethod === 'guided_bp' ? 'Guided Backprop does not use a target layer — it produces a pixel-level gradient map' : undefined}
+            title={camMethod === 'guided_bp' ? 'Guided Backprop не использует целевой слой — строит карту градиентов на уровне пикселей' : undefined}
           >
-            <p className="text-xs font-medium text-gray-500 mb-1.5">Target layer</p>
+            <p className="text-xs font-medium text-gray-500 mb-1.5">Целевой слой</p>
             <div className="flex rounded-lg border border-gray-200 overflow-hidden">
               {LAYERS.map((l) => (
                 <button
@@ -316,32 +317,32 @@ export default function ImageTab() {
         </div>
 
         <p className="text-xs text-gray-400">
-          Accepts JPEG and PNG. Classified with ResNet18 trained on ImageNet&nbsp;(1000 classes).
-          Grad-CAM++ sharpens attribution on smaller objects; earlier layers highlight textures.
+          Принимаются JPEG и PNG. Классификация выполняется ResNet18, обученной на ImageNet (1000 классов).
+          Grad-CAM++ даёт более чёткую атрибуцию для мелких объектов; ранние слои выделяют текстуры.
         </p>
       </div>
 
-      {/* ── Error ──────────────────────────────────────────────────── */}
+      {/* ── Ошибка ──────────────────────────────────────────────────── */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-          <span className="font-semibold">Error: </span>
+          <span className="font-semibold">Ошибка: </span>
           {error}
         </div>
       )}
 
-      {/* ── Preview (before analysis) ──────────────────────────────── */}
+      {/* ── Предпросмотр (до анализа) ──────────────────────────────── */}
       {preview && !result && !loading && (
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-          <h2 className="text-base font-semibold text-gray-800 mb-3">Preview</h2>
+          <h2 className="text-base font-semibold text-gray-800 mb-3">Предпросмотр</h2>
           <img
             src={preview}
-            alt="preview"
+            alt="предпросмотр"
             className="max-h-64 rounded-lg object-contain border border-gray-100"
           />
         </div>
       )}
 
-      {/* ── Progress card ──────────────────────────────────────────── */}
+      {/* ── Индикатор загрузки ───────────────────────────────────────── */}
       {loading && (
         <div className="bg-white rounded-xl border border-gray-200 p-10 shadow-sm">
           <div className="flex flex-col items-center gap-3 text-gray-400">
@@ -359,50 +360,50 @@ export default function ImageTab() {
         </div>
       )}
 
-      {/* ── Results ────────────────────────────────────────────────── */}
+      {/* ── Результаты ──────────────────────────────────────────────── */}
       {result && (
         <>
-          {/* Prediction card */}
+          {/* Карточка предсказания */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-            <h2 className="text-base font-semibold text-gray-800 mb-4">Prediction</h2>
+            <h2 className="text-base font-semibold text-gray-800 mb-4">Предсказание</h2>
             <div className="flex flex-wrap gap-8">
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Class</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Класс</p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">{result.predicted_class}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Confidence</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Уверенность</p>
                 <p className="text-2xl font-bold text-blue-600 mt-1">
                   {(result.confidence * 100).toFixed(1)}%
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">ImageNet index</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Индекс ImageNet</p>
                 <p className="text-2xl font-bold text-gray-400 mt-1">#{result.class_index}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Method</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Метод</p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">
                   {METHOD_LABELS[result.method as CAMMethod] ?? result.method}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Layer</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Слой</p>
                 <p className="text-2xl font-bold text-gray-800 mt-1">{result.layer}</p>
               </div>
             </div>
           </div>
 
-          {/* Visualization card */}
+          {/* Карточка визуализации */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-base font-semibold text-gray-800">
-                {METHOD_LABELS[result.method as CAMMethod] ?? result.method} Visualization
+                Визуализация {METHOD_LABELS[result.method as CAMMethod] ?? result.method}
               </h2>
-              {/* Opacity slider */}
+              {/* Слайдер прозрачности */}
               <div className="flex items-center gap-3 min-w-[220px]">
                 <label className="text-xs text-gray-500 whitespace-nowrap">
-                  Overlay opacity
+                  Прозрачность наложения
                 </label>
                 <input
                   type="range"
@@ -421,27 +422,27 @@ export default function ImageTab() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <p className="text-sm font-medium text-gray-500 mb-2">Original (224×224)</p>
+                <p className="text-sm font-medium text-gray-500 mb-2">Оригинал (224×224)</p>
                 <img
                   src={`data:image/png;base64,${result.original_image}`}
-                  alt="original"
+                  alt="оригинал"
                   className="w-full rounded-lg border border-gray-100"
                 />
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500 mb-2">
-                  {METHOD_LABELS[result.method as CAMMethod] ?? result.method} Overlay
+                  Наложение {METHOD_LABELS[result.method as CAMMethod] ?? result.method}
                 </p>
-                {/* Layered composite: original below, heatmap overlay on top with opacity */}
+                {/* Составное изображение: оригинал снизу, тепловая карта сверху с прозрачностью */}
                 <div className="relative w-full rounded-lg overflow-hidden border border-gray-100">
                   <img
                     src={`data:image/png;base64,${result.original_image}`}
-                    alt="original base"
+                    alt="оригинал (основа)"
                     className="w-full block"
                   />
                   <img
                     src={`data:image/png;base64,${result.overlay_image}`}
-                    alt="cam overlay"
+                    alt="тепловая карта"
                     className="absolute inset-0 w-full h-full object-cover"
                     style={{ opacity }}
                   />
@@ -450,24 +451,24 @@ export default function ImageTab() {
             </div>
 
             <p className="text-xs text-gray-400">
-              Red regions are most influential for the prediction.
-              Target layer: <code className="font-mono">{result.layer}[-1]</code> of ResNet18.
-              Use the opacity slider to blend the heatmap with the original.
+              Красные области оказывают наибольшее влияние на предсказание.
+              Целевой слой: <code className="font-mono">{result.layer}[-1]</code> ResNet18.
+              Используйте слайдер для регулировки прозрачности тепловой карты.
             </p>
           </div>
 
-          {/* Faithfulness card */}
+          {/* Карточка faithfulness */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-semibold text-gray-800">Insertion / Deletion Faithfulness</h2>
+            <h2 className="text-base font-semibold text-gray-800">Анализ достоверности "faithfulness" (Insertion / Deletion)</h2>
             <p className="text-xs text-gray-400">
-              Pixels are revealed (insertion) or masked (deletion) in order of attribution importance.
-              A faithful explanation has high insertion AUC and low deletion AUC.
+              Пиксели раскрываются (insertion) или маскируются (deletion) в порядке убывания важности атрибуции.
+              Точное объяснение имеет высокий Insertion AUC и низкий Deletion AUC.
             </p>
 
-            {/* Controls */}
+            {/* Элементы управления */}
             <div className="flex flex-wrap gap-4 items-center">
               <div>
-                <p className="text-xs font-medium text-gray-500 mb-1.5">Baseline</p>
+                <p className="text-xs font-medium text-gray-500 mb-1.5">Базовая стратегия</p>
                 <div className="flex rounded-lg border border-gray-200 overflow-hidden">
                   {(['zero', 'mean', 'gaussian_blur'] as const).map((b) => (
                     <button
@@ -477,7 +478,7 @@ export default function ImageTab() {
                         faithBaseline === b ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50'
                       }`}
                     >
-                      {b === 'zero' ? 'Black' : b === 'mean' ? 'ImageNet mean' : 'Blur'}
+                      {b === 'zero' ? 'Чёрный' : b === 'mean' ? 'Среднее ImageNet' : 'Размытие'}
                     </button>
                   ))}
                 </div>
@@ -491,23 +492,23 @@ export default function ImageTab() {
                 {faithLoading ? (
                   <>
                     <Spinner />
-                    Computing…
+                    Вычисление…
                   </>
                 ) : (
-                  'Run Faithfulness'
+                  'Запустить'
                 )}
               </button>
             </div>
 
             {faithError && (
               <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-                <span className="font-semibold">Error: </span>{faithError}
+                <span className="font-semibold">Ошибка: </span>{faithError}
               </div>
             )}
 
             {faithResult && (
               <>
-                {/* AUC summary */}
+                {/* Сводка AUC */}
                 <div className="flex flex-wrap gap-8">
                   <div>
                     <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Insertion AUC</p>
@@ -518,12 +519,12 @@ export default function ImageTab() {
                     <p className="text-2xl font-bold text-red-500 mt-1">{faithResult.deletion_auc.toFixed(4)}</p>
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Baseline</p>
+                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Стратегия</p>
                     <p className="text-2xl font-bold text-gray-800 mt-1">{faithResult.baseline}</p>
                   </div>
                 </div>
 
-                {/* Plotly chart */}
+                {/* График Plotly */}
                 <Plot
                   data={[
                     {
@@ -546,8 +547,8 @@ export default function ImageTab() {
                   layout={{
                     height: 320,
                     margin: { t: 10, r: 20, b: 50, l: 55 },
-                    xaxis: { title: 'Fraction of pixels', range: [0, 1], tickformat: '.0%' },
-                    yaxis: { title: 'P(predicted class)', range: [0, 1] },
+                    xaxis: { title: 'Доля пикселей', range: [0, 1], tickformat: '.0%' },
+                    yaxis: { title: 'P(предсказанный класс)', range: [0, 1] },
                     legend: { orientation: 'h', y: -0.2 },
                     paper_bgcolor: 'white',
                     plot_bgcolor: '#f9fafb',
@@ -560,12 +561,12 @@ export default function ImageTab() {
             )}
           </div>
 
-          {/* Sanity card */}
+          {/* Карточка sanity check */}
           <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-semibold text-gray-800">Image Sanity Check</h2>
+            <h2 className="text-base font-semibold text-gray-800">Проверка адекватности изображения(Sanity Checks)</h2>
             <p className="text-xs text-gray-400">
-              Cascading parameter randomization (Adebayo et al. 2018). Weights are randomized
-              from output to input; a faithful method's heatmap should degrade as randomization progresses.
+              Каскадная рандомизация параметров (Adebayo et al. 2018). Веса случайно переинициализируются
+              от последнего к первому слою; тепловая карта чувствительного к модели метода должна деградировать.
             </p>
 
             <div className="flex items-center gap-4">
@@ -578,10 +579,10 @@ export default function ImageTab() {
                 {sanityLoading ? (
                   <>
                     <Spinner />
-                    {sanityStage ?? 'Running…'}
+                    {sanityStage ?? 'Выполняется…'}
                   </>
                 ) : (
-                  'Run Sanity Check'
+                  'Запустить проверку'
                 )}
               </button>
               {sanityLoading && sanityStage && (
@@ -591,7 +592,7 @@ export default function ImageTab() {
 
             {sanityError && (
               <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-700">
-                <span className="font-semibold">Error: </span>{sanityError}
+                <span className="font-semibold">Ошибка: </span>{sanityError}
               </div>
             )}
 
@@ -600,12 +601,12 @@ export default function ImageTab() {
               const s = ssim5.toFixed(3)
               const verdict =
                 ssim5 < 0.3
-                  ? { icon: '✓', text: `Method is model-dependent — SSIM dropped from 1.0 to ${s} after full randomization, confirming the heatmap reflects the trained weights of ResNet18.`, cls: 'text-green-700 bg-green-50 border-green-200' }
+                  ? { icon: '✓', text: `Метод зависит от модели — SSIM упал с 1.0 до ${s} после полной рандомизации, что подтверждает: тепловая карта отражает обученные веса ResNet18.`, cls: 'text-green-700 bg-green-50 border-green-200' }
                   : ssim5 <= 0.6
-                  ? { icon: '⚠', text: `Method shows partial model dependence — SSIM only dropped to ${s} after full randomization. Some saliency may come from input structure alone.`, cls: 'text-yellow-700 bg-yellow-50 border-yellow-200' }
-                  : { icon: '✗', text: `Method may NOT fully depend on learned weights — SSIM remains at ${s} after full randomization. This matches the phenomenon described by Adebayo et al. 2018 for Guided Backprop and similar methods.`, cls: 'text-red-700 bg-red-50 border-red-200' }
+                  ? { icon: '⚠', text: `Метод частично зависит от модели — SSIM снизился лишь до ${s} после полной рандомизации. Часть адекватности может объясняться структурой входа.`, cls: 'text-yellow-700 bg-yellow-50 border-yellow-200' }
+                  : { icon: '✗', text: `Метод может НЕ зависеть от обученных весов — SSIM остался на уровне ${s} после полной рандомизации. Это соответствует феномену, описанному Adebayo et al. 2018 для Guided Backprop и схожих методов.`, cls: 'text-red-700 bg-red-50 border-red-200' }
 
-              const xLabels = ['Original', 'fc', 'fc+L4', 'fc+L4+L3', 'fc+L4+3+2', 'All']
+              const xLabels = ['Оригинал', 'fc', 'fc+L4', 'fc+L4+L3', 'fc+L4+3+2', 'Все']
               const xs = sanityResult.stages.map((_, i) => i)
               const yMin = Math.min(
                 -0.05,
@@ -615,7 +616,7 @@ export default function ImageTab() {
 
               return (
                 <>
-                  {/* Thumbnail strip */}
+                  {/* Стрип миниатюр */}
                   <div className="flex flex-wrap gap-3">
                     {sanityResult.heatmaps_base64.map((b64, i) => (
                       <div key={i} className="flex flex-col items-center gap-1">
@@ -634,7 +635,7 @@ export default function ImageTab() {
                     ))}
                   </div>
 
-                  {/* Line chart */}
+                  {/* Линейный график */}
                   <Plot
                     data={[
                       {
@@ -669,10 +670,10 @@ export default function ImageTab() {
                         tickmode: 'array',
                         tickvals: xs,
                         ticktext: xLabels,
-                        title: 'Randomization stage',
+                        title: 'Этап рандомизации',
                       },
                       yaxis: {
-                        title: 'Similarity to original',
+                        title: 'Сходство с оригиналом',
                         range: [yMin, 1.05],
                       },
                       legend: { orientation: 'h', y: -0.35 },
@@ -684,17 +685,17 @@ export default function ImageTab() {
                     style={{ width: '100%' }}
                   />
 
-                  {/* Verdict */}
+                  {/* Вердикт */}
                   <div className={`rounded-lg border px-4 py-3 text-sm ${verdict.cls}`}>
                     <span className="font-semibold mr-1">{verdict.icon}</span>
                     {verdict.text}
                   </div>
 
-                  {/* Citation */}
+                  {/* Ссылка */}
                   <p className="text-xs text-gray-400 italic">
-                    Reference: Adebayo et al. 2018 "Sanity Checks for Saliency Maps" (NeurIPS 2018).
-                    Parameter randomization test (cascading). Data randomization variant out of scope
-                    for ImageNet-scale models.
+                    Источник: Adebayo et al. 2018 «Sanity Checks for Saliency Maps» (NeurIPS 2018).
+                    Тест каскадной рандомизации параметров. Вариант с рандомизацией данных не применим
+                    для моделей масштаба ImageNet.
                   </p>
                 </>
               )

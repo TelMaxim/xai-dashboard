@@ -57,15 +57,15 @@ def get_heatmap_and_image(
     method: str = "gradcam",
     layer: str = "layer4",
 ) -> tuple[np.ndarray, np.ndarray, int, float, str]:
-    """Return (img_np, heatmap, pred_class, confidence, class_name).
+    """Возвращает (img_np, heatmap, pred_class, confidence, class_name).
 
     img_np  : (224, 224, 3) float32 [0, 1]
-    heatmap : (224, 224)    float32 [0, 1], higher = more attributable
+    heatmap : (224, 224)    float32 [0, 1], большее значение = большая атрибуция
     """
     if method not in _VALID_METHODS:
-        raise ValueError(f"Unknown method '{method}'. Choose from: {sorted(_VALID_METHODS)}")
+        raise ValueError(f"Неизвестный метод '{method}'. Допустимые значения: {sorted(_VALID_METHODS)}")
     if method != "guided_bp" and layer not in _VALID_LAYERS:
-        raise ValueError(f"Unknown layer '{layer}'. Choose from: {sorted(_VALID_LAYERS)}")
+        raise ValueError(f"Неизвестный слой '{layer}'. Допустимые значения: {sorted(_VALID_LAYERS)}")
 
     img_pil = Image.open(BytesIO(image_bytes)).convert("RGB")
     img_resized = img_pil.resize((224, 224), Image.Resampling.BILINEAR)
@@ -82,7 +82,7 @@ def get_heatmap_and_image(
 
     if method == "guided_bp":
         gbp = GuidedBackpropReLUModel(model, torch.device("cpu"))
-        guided_grads = gbp(input_tensor, target_category=pred_class)  # (H, W, 3)
+        guided_grads = gbp(input_tensor, target_category=pred_class)  # (H, W, 3) — градиенты
         abs_grads = np.abs(guided_grads)
         heatmap = abs_grads.max(axis=2)
         if heatmap.max() > 1e-8:
@@ -93,7 +93,7 @@ def get_heatmap_and_image(
         cam_cls = _CAM_CLASSES[method]
         with cam_cls(model=model, target_layers=target_layers) as cam:
             grayscale_cam = cam(input_tensor=input_tensor, targets=targets)
-        heatmap = grayscale_cam[0]  # (224, 224) float32 [0, 1]
+        heatmap = grayscale_cam[0]  # (224, 224) float32 [0, 1] — тепловая карта
 
     return img_np, heatmap, pred_class, confidence, _CATEGORIES[pred_class]
 
@@ -107,7 +107,7 @@ def analyze(
         image_bytes, method, layer
     )
     logger.info(
-        "Image prediction: class=%d (%s)  confidence=%.4f  method=%s  layer=%s",
+        "Предсказание изображения: class=%d (%s)  confidence=%.4f  method=%s  layer=%s",
         pred_class, class_name, confidence, method, layer,
     )
     overlay: np.ndarray = show_cam_on_image(img_np, heatmap, use_rgb=True)

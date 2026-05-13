@@ -1,6 +1,6 @@
 """
-Pure-logic metric helpers — numpy + scipy only, no Pydantic/torch/shap.
-Imported by services and tests alike.
+Вспомогательные функции для метрик — только numpy + scipy, без Pydantic/torch/shap.
+Используются сервисами и тестами.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ _TOP_K = 5
 
 @dataclass
 class AgreementResult:
-    """Lightweight dataclass returned by compute_agreement (no Pydantic dep)."""
+    """Лёгкий датакласс, возвращаемый compute_agreement (без зависимости от Pydantic)."""
     spearman_correlation: float
     top_k_overlap: float
     k: int
@@ -51,14 +51,14 @@ _MOD_OVL  = 0.4
 
 def verdict(rho: float, top_k_overlap: float) -> str:
     if rho >= _HIGH_RHO and top_k_overlap >= _HIGH_OVL:
-        return "High consistency between methods"
+        return "Высокая согласованность методов"
     if rho >= _MOD_RHO and top_k_overlap >= _MOD_OVL:
-        return "Moderate consistency between methods"
-    return "Methods disagree on feature importance"
+        return "Умеренная согласованность методов"
+    return "Методы расходятся в оценке важности признаков"
 
 
 def faithfulness_auc(probs: list[float]) -> float:
-    """Trapezoidal AUC over uniformly-spaced steps ∈ [0, 1]."""
+    """Трапециевидный AUC по равномерно распределённым шагам из [0, 1]."""
     steps = np.linspace(0.0, 1.0, len(probs))
     _trapz = getattr(np, "trapezoid", None) or getattr(np, "trapz")
     return float(_trapz(probs, x=steps))
@@ -80,4 +80,4 @@ def faithfulness_baseline(
         return rng.normal(mu, np.maximum(sigma, 1e-8)).astype(np.float32)
     if strategy == "median":
         return np.median(background, axis=0).astype(np.float32)
-    raise ValueError(f"Unknown baseline strategy: {strategy!r}")
+    raise ValueError(f"Неизвестная стратегия baseline: {strategy!r}")

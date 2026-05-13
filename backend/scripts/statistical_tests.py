@@ -1,13 +1,13 @@
 """
-Statistical tests for image XAI benchmark results.
+Статистические тесты для результатов бенчмарка XAI изображений.
 
-Wilcoxon signed-rank tests with Holm-Bonferroni correction across
-all pairwise method comparisons (faithfulness + sanity).
+Критерии знаковых рангов Вилкоксона с поправкой Холма-Бонферрони
+для всех попарных сравнений методов (faithfulness + sanity).
 
-Standalone usage:
+Использование в режиме скрипта:
     python scripts/statistical_tests.py --results-dir results/images_dryrun/
 
-Called automatically by benchmark.py --images at end of sweep.
+Вызывается автоматически из benchmark.py --images в конце прохода.
 """
 from __future__ import annotations
 
@@ -46,7 +46,7 @@ def _is_nan(v: Any) -> bool:
 
 
 def _holm_bonferroni(p_values: list[float]) -> list[float]:
-    """Return Holm-Bonferroni corrected p-values (same order as input)."""
+    """Возвращает скорректированные по Холму-Бонферрони p-значения (в том же порядке, что и входные)."""
     n = len(p_values)
     if n == 0:
         return []
@@ -64,7 +64,7 @@ def _holm_bonferroni(p_values: list[float]) -> list[float]:
 
 
 def _wilcoxon_pair(a: list[float], b: list[float]) -> tuple[float, float, int]:
-    """Paired Wilcoxon signed-rank test. Returns (mean_diff, p_value, n_pairs)."""
+    """Парный критерий знаковых рангов Вилкоксона. Возвращает (mean_diff, p_value, n_pairs)."""
     pairs = [(ai, bi) for ai, bi in zip(a, b) if not _is_nan(ai) and not _is_nan(bi)]
     n = len(pairs)
     if n < 4:
@@ -84,8 +84,8 @@ def _wilcoxon_pair(a: list[float], b: list[float]) -> tuple[float, float, int]:
 
 def run_image_tests(out_dir: Path) -> str:
     """
-    Read benchmark CSVs, run Wilcoxon tests with Holm-Bonferroni correction,
-    write statistical_report.md to out_dir.  Returns the report text.
+    Читает CSV-файлы бенчмарка, проводит тесты Вилкоксона с поправкой Холма-Бонферрони,
+    записывает statistical_report.md в out_dir. Возвращает текст отчёта.
     """
     faith_path = out_dir / "per_image_faithfulness.csv"
     sanity_path = out_dir / "per_image_sanity_wide.csv"
@@ -101,10 +101,10 @@ def run_image_tests(out_dir: Path) -> str:
     images = sorted({r["image"] for r in faith_rows})
     n_images = len(images)
 
-    # ── Build test battery ────────────────────────────────────────────────────
+    # ── Формирование набора тестов ────────────────────────────────────────────
     tests: list[dict] = []
 
-    # Faithfulness: insertion_auc, per baseline, per method pair
+    # Faithfulness: insertion_auc, по каждому baseline и паре методов
     for baseline in _BASELINES:
         for m_a, m_b in _METHOD_PAIRS:
             a_vals, b_vals = [], []
@@ -120,7 +120,7 @@ def run_image_tests(out_dir: Path) -> str:
                 "mean_diff": mean_diff, "p": p, "n": n,
             })
 
-    # Sanity: ssim_final, per method pair
+    # Sanity: ssim_final, по каждой паре методов
     for m_a, m_b in _METHOD_PAIRS:
         a_vals, b_vals = [], []
         for img in images:
@@ -135,12 +135,12 @@ def run_image_tests(out_dir: Path) -> str:
             "mean_diff": mean_diff, "p": p, "n": n,
         })
 
-    # ── Holm-Bonferroni correction ────────────────────────────────────────────
+    # ── Поправка Холма-Бонферрони ─────────────────────────────────────────────
     raw_p = [t["p"] for t in tests]
     adj_p = _holm_bonferroni(raw_p)
     alpha = 0.05
 
-    # ── Markdown report ───────────────────────────────────────────────────────
+    # ── Markdown-отчёт ───────────────────────────────────────────────────────
     def _fp(v: float) -> str:
         if _is_nan(v): return "--"
         return "<0.001" if v < 0.001 else f"{v:.4f}"
@@ -177,7 +177,7 @@ def run_image_tests(out_dir: Path) -> str:
             f"| {_fd(test['mean_diff'])} | {_fp(test['p'])} | {_fp(p_adj)} | {sig} |"
         )
 
-    # Faithfulness summary table
+    # Сводная таблица Faithfulness
     lines += [
         "",
         "## Faithfulness Summary (mean +/- std across images)",
@@ -194,7 +194,7 @@ def run_image_tests(out_dir: Path) -> str:
             del_s = f"{np.mean(del_):.4f} +/- {np.std(del_):.4f}" if del_ else "--"
             lines.append(f"| {_METHOD_LABELS[m]} | {b} | {ins_s} | {del_s} |")
 
-    # Sanity summary table
+    # Сводная таблица Sanity
     lines += [
         "",
         "## Sanity Check Summary (mean +/- std across images)",

@@ -25,11 +25,11 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    logger.info("Starting up — loading models...")
+    logger.info("Запуск сервера — загрузка моделей...")
     load_all_models()
-    logger.info("Startup complete.")
+    logger.info("Сервер готов к работе.")
     yield
-    logger.info("Shutting down.")
+    logger.info("Завершение работы сервера.")
 
 
 app = FastAPI(title="XAI Dashboard API", version="0.1.0", lifespan=lifespan)
@@ -59,8 +59,8 @@ async def log_requests(request: Request, call_next):
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
-    return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+    logger.exception("Необработанная ошибка: %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Внутренняя ошибка сервера."})
 
 
 app.include_router(health.router)

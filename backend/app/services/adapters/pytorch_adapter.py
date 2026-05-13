@@ -7,7 +7,7 @@ from app.services.adapters.base import ModelAdapter
 
 
 class PyTorchTabularAdapter(ModelAdapter):
-    """Wraps a TabularMLP + StandardScaler for use with SHAP/LIME."""
+    """Оборачивает TabularMLP + StandardScaler для использования с SHAP/LIME."""
 
     def __init__(
         self,
@@ -43,16 +43,16 @@ class PyTorchTabularAdapter(ModelAdapter):
         return self._num_classes
 
     def get_torch_model(self) -> TabularMLP:
-        """Return the underlying PyTorch model (eval mode)."""
+        """Возвращает базовую модель PyTorch (режим eval)."""
         self._model.eval()
         return self._model
 
     def get_scaler(self):
-        """Return the fitted StandardScaler."""
+        """Возвращает обученный StandardScaler."""
         return self._scaler
 
     def clone_with_model(self, model: TabularMLP) -> "PyTorchTabularAdapter":
-        """Return a new adapter that shares scaler/features/background but uses a different model."""
+        """Возвращает новый адаптер, использующий общие скейлер/признаки/фон, но другую модель."""
         return PyTorchTabularAdapter(
             model=model,
             scaler=self._scaler,

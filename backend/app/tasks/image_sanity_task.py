@@ -3,12 +3,12 @@ import base64
 from app.worker import celery_app
 
 _STAGE_LABELS = [
-    "Computing original heatmap...",
-    "Randomizing fc layer (1/5)...",
-    "Randomizing fc+layer4 (2/5)...",
-    "Randomizing fc+layer4+layer3 (3/5)...",
-    "Randomizing fc+layer4+3+2 (4/5)...",
-    "Randomizing all layers (5/5)...",
+    "Построение исходной тепловой карты...",
+    "Рандомизация fc (1/5)...",
+    "Рандомизация fc+layer4 (2/5)...",
+    "Рандомизация fc+layer4+layer3 (3/5)...",
+    "Рандомизация fc+layer4+3+2 (4/5)...",
+    "Рандомизация всех слоёв (5/5)...",
 ]
 
 
@@ -21,7 +21,8 @@ def run_image_sanity(
 ) -> dict:
     from app.services.image_sanity import run_image_sanity_cascade
 
-    self.update_state(state="PROGRESS", meta={"stage": "Loading fresh ResNet18..."})
+    self.update_state(state="PROGRESS", meta={"stage": "Загрузка копии ResNet18..."})
+
     contents = base64.b64decode(image_b64)
 
     def on_stage(stage_idx: int) -> None:

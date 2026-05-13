@@ -12,14 +12,14 @@ def run_faithfulness_analysis(self, x_raw_list: list) -> dict:
     x_raw = np.array(x_raw_list, dtype=np.float32)
     adapter = get_tabular_adapter()
 
-    self.update_state(state="PROGRESS", meta={"stage": "Running prediction"})
+    self.update_state(state="PROGRESS", meta={"stage": "Выполнение предсказания"})
     probs = adapter.predict_proba(x_raw.reshape(1, -1))[0]
     pred_class = int(probs.argmax())
 
-    self.update_state(state="PROGRESS", meta={"stage": "Computing SHAP values"})
+    self.update_state(state="PROGRESS", meta={"stage": "Вычисление значений SHAP"})
     shap_vals = _compute_shap(x_raw, adapter, pred_class)
 
-    self.update_state(state="PROGRESS", meta={"stage": "Computing LIME values"})
+    self.update_state(state="PROGRESS", meta={"stage": "Вычисление значений LIME"})
     lime_vals = _compute_lime(x_raw, adapter, pred_class)
 
     def on_stage(name: str) -> None:

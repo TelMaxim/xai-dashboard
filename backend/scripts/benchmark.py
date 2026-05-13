@@ -1,12 +1,12 @@
 """
-Experimental Benchmark CLI
-==========================
+Экспериментальный бенчмарк CLI
+===============================
 
-Runs SHAP, LIME, and optional downstream analyses (stability, faithfulness,
-sanity) on N random samples from the breast cancer dataset and writes
-machine-readable results alongside a human-readable summary table.
+Запускает SHAP, LIME и опциональные анализы (устойчивость, достоверность, адекватность)
+на N случайных образцах из датасета breast cancer и записывает результаты
+в машиночитаемый формат и человекочитаемую сводную таблицу.
 
-Usage (from backend/ directory):
+Использование (из директории backend/):
     python scripts/benchmark.py --n-samples 20 --out results/
     python scripts/benchmark.py --n-samples 5 --sanity --verbose
     python scripts/benchmark.py --help
@@ -29,7 +29,7 @@ from typing import Any
 
 import numpy as np
 
-# Allow `python scripts/benchmark.py` from the backend/ directory
+# Добавляем backend/ в путь для запуска как скрипта
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sklearn.datasets import load_breast_cancer
@@ -37,7 +37,7 @@ from sklearn.datasets import load_breast_cancer
 logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
 logger = logging.getLogger("benchmark")
 
-# -- Data structures ------------------------------------------------------------
+# -- Структуры данных -----------------------------------------------------------
 
 @dataclass
 class SampleMetrics:
@@ -45,35 +45,35 @@ class SampleMetrics:
     predicted_class: str
     prediction: int
 
-    # Timing (seconds)
+    # Время (секунды)
     shap_time_s: float = 0.0
     lime_time_s: float = 0.0
     stability_time_s: float = 0.0
     faithfulness_time_s: float = 0.0
     sanity_time_s: float = 0.0
 
-    # Agreement
+    # Согласованность
     spearman_corr: float = float("nan")
     top_k_overlap: float = float("nan")
     verdict: str = ""
 
-    # Stability - SHAP
+    # Устойчивость — SHAP
     shap_cv_mean: float = float("nan")
     shap_lipschitz: float = float("nan")
     shap_cosine: float = float("nan")
 
-    # Stability - LIME
+    # Устойчивость — LIME
     lime_cv_mean: float = float("nan")
     lime_lipschitz: float = float("nan")
     lime_cosine: float = float("nan")
 
-    # Faithfulness - insertion AUC mean across baselines
+    # Достоверность (Faithfulness) — среднее AUC включения по всем базам
     shap_insertion_auc_mean: float = float("nan")
     shap_deletion_auc_mean: float = float("nan")
     lime_insertion_auc_mean: float = float("nan")
     lime_deletion_auc_mean: float = float("nan")
 
-    # Sanity - SHAP final cosine (all layers randomized)
+    # Адекватность (Sanity) — финальное косинусное сходство SHAP (все слои рандомизированы)
     shap_sanity_final_cosine: float = float("nan")
     shap_sanity_data_rand_cosine: float = float("nan")
     lime_sanity_final_cosine: float = float("nan")
@@ -92,7 +92,7 @@ class BenchmarkConfig:
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
 
 
-# -- Core runner ----------------------------------------------------------------
+# -- Основной запускатель -------------------------------------------------------
 
 class BenchmarkRunner:
     def __init__(self, cfg: BenchmarkConfig, adapter: "Any") -> None:
@@ -133,7 +133,7 @@ class BenchmarkRunner:
             _CLASS_NAMES,
         )
 
-        # Prediction
+        # Предсказание
         probs = self.adapter.predict_proba(x_raw.reshape(1, -1))[0]
         pred_class = int(probs.argmax())
         predicted_class = _CLASS_NAMES[pred_class]
@@ -144,23 +144,23 @@ class BenchmarkRunner:
             prediction=pred_class,
         )
 
-        # -- SHAP ------------------------------------------------------------
+        # -- SHAP -----------------------------------------------------------
         t0 = time.perf_counter()
         shap_vals = _compute_shap(x_raw, self.adapter, pred_class, nsamples=self.cfg.shap_samples)
         m.shap_time_s = time.perf_counter() - t0
 
-        # -- LIME ------------------------------------------------------------
+        # -- LIME -----------------------------------------------------------
         t0 = time.perf_counter()
         lime_vals = _compute_lime(x_raw, self.adapter, pred_class, num_samples=self.cfg.lime_samples)
         m.lime_time_s = time.perf_counter() - t0
 
-        # -- Agreement -------------------------------------------------------
+        # -- Согласованность ------------------------------------------------
         agreement = _compute_agreement(shap_vals, lime_vals)
         m.spearman_corr = agreement.spearman_correlation
         m.top_k_overlap = agreement.top_k_overlap
         m.verdict = _verdict(agreement)
 
-        # -- Stability -------------------------------------------------------
+        # -- Устойчивость ---------------------------------------------------
         if self.cfg.run_stability:
             from app.services.stability_service import compute_stability
             t0 = time.perf_counter()
@@ -173,7 +173,7 @@ class BenchmarkRunner:
             m.lime_lipschitz = stab.lime.lipschitz_estimate
             m.lime_cosine = stab.lime.mean_cosine_similarity
 
-        # -- Faithfulness ----------------------------------------------------
+        # -- Достоверность (Faithfulness) -----------------------------------------
         if self.cfg.run_faithfulness:
             from app.services.faithfulness_service import compute_faithfulness
             t0 = time.perf_counter()
@@ -184,7 +184,7 @@ class BenchmarkRunner:
             m.lime_insertion_auc_mean = float(np.mean([c.insertion_auc for c in faith.lime_baselines]))
             m.lime_deletion_auc_mean = float(np.mean([c.deletion_auc for c in faith.lime_baselines]))
 
-        # -- Sanity ----------------------------------------------------------
+        # -- Адекватность (Sanity) ------------------------------------------
         if self.cfg.run_sanity:
             from app.services.sanity_service import compute_sanity
             t0 = time.perf_counter()
@@ -200,7 +200,7 @@ class BenchmarkRunner:
         return m
 
 
-# -- Output helpers -------------------------------------------------------------
+# -- Вспомогательные функции вывода --------------------------------------------
 
 def _write_per_sample_csv(results: list[SampleMetrics], path: Path) -> None:
     if not results:
@@ -217,7 +217,7 @@ def _compute_summary(results: list[SampleMetrics]) -> dict[str, Any]:
         return {}
 
     def _stats(values: list[float]) -> dict[str, float]:
-        clean = [v for v in values if v == v]  # drop NaN
+        clean = [v for v in values if v == v]  # отбрасываем NaN
         if not clean:
             return {"mean": float("nan"), "std": float("nan"), "min": float("nan"), "max": float("nan")}
         arr = np.array(clean)
@@ -238,11 +238,11 @@ def _compute_summary(results: list[SampleMetrics]) -> dict[str, Any]:
         values = [getattr(r, field_name) for r in results]
         summary[field_name] = _stats(values)
 
-    # Verdict distribution
+    # Распределение вердиктов
     from collections import Counter
     summary["verdict_counts"] = dict(Counter(r.verdict for r in results))
 
-    # Class distribution
+    # Распределение классов
     summary["class_counts"] = dict(Counter(r.predicted_class for r in results))
 
     return summary
@@ -267,7 +267,7 @@ def _print_summary_table(results: list[SampleMetrics], summary: dict[str, Any], 
 
     sep = "-" * 72
     print(f"\n{'='*72}")
-    print(f"  XAI Benchmark Summary  |  n={cfg.n_samples}  seed={cfg.seed}")
+    print(f"  Сводка бенчмарка XAI  |  n={cfg.n_samples}  seed={cfg.seed}")
     print(f"{'='*72}")
 
     def _row(label: str, field_name: str, decimals: int = 3) -> None:
@@ -278,10 +278,10 @@ def _print_summary_table(results: list[SampleMetrics], summary: dict[str, Any], 
         mx   = _fmt(s.get("max",  float("nan")), decimals)
         print(f"  {label:<36} {mean:>8}  +/-{std:<8}  [{mn}, {mx}]")
 
-    print(f"\n  {'Metric':<36} {'mean':>8}  {'+/-std':<9}  [min, max]")
+    print(f"\n  {'Метрика':<36} {'mean':>8}  {'+/-std':<9}  [min, max]")
     print(f"  {sep}")
 
-    print("  - Timing -")
+    print("  - Время -")
     _row("SHAP time (s)", "shap_time_s", 2)
     _row("LIME time (s)", "lime_time_s", 2)
     if cfg.run_stability:
@@ -291,12 +291,12 @@ def _print_summary_table(results: list[SampleMetrics], summary: dict[str, Any], 
     if cfg.run_sanity:
         _row("Sanity time (s)", "sanity_time_s", 2)
 
-    print("  - Agreement -")
+    print("  - Согласованность -")
     _row("Spearman rho (SHAP vs LIME)", "spearman_corr")
     _row("Top-k overlap", "top_k_overlap")
 
     if cfg.run_stability:
-        print("  - Stability -")
+        print("  - Устойчивость -")
         _row("SHAP CV mean", "shap_cv_mean")
         _row("SHAP Lipschitz estimate", "shap_lipschitz")
         _row("SHAP cosine similarity", "shap_cosine")
@@ -305,31 +305,31 @@ def _print_summary_table(results: list[SampleMetrics], summary: dict[str, Any], 
         _row("LIME cosine similarity", "lime_cosine")
 
     if cfg.run_faithfulness:
-        print("  - Faithfulness -")
+        print("  - Достоверность (Faithfulness) -")
         _row("SHAP insertion AUC (mean over baselines)", "shap_insertion_auc_mean")
         _row("SHAP deletion AUC (mean over baselines)", "shap_deletion_auc_mean")
         _row("LIME insertion AUC (mean over baselines)", "lime_insertion_auc_mean")
         _row("LIME deletion AUC (mean over baselines)", "lime_deletion_auc_mean")
 
     if cfg.run_sanity:
-        print("  - Sanity (Adebayo et al. 2018) -")
+        print("  - Адекватность (Adebayo et al. 2018) -")
         _row("SHAP final cosine (all layers rand.)", "shap_sanity_final_cosine")
         _row("SHAP data rand. cosine", "shap_sanity_data_rand_cosine")
         _row("LIME final cosine (all layers rand.)", "lime_sanity_final_cosine")
         _row("LIME data rand. cosine", "lime_sanity_data_rand_cosine")
 
-    # Verdict distribution
+    # Распределение вердиктов
     verdict_counts = summary.get("verdict_counts", {})
     if verdict_counts:
-        print("\n  - Verdict distribution -")
+        print("\n  - Распределение вердиктов -")
         for v, cnt in sorted(verdict_counts.items()):
             pct = cnt / cfg.n_samples * 100
             print(f"    {v:<44} {cnt:>3}  ({pct:.0f}%)")
 
-    # Class distribution
+    # Распределение предсказанных классов
     class_counts = summary.get("class_counts", {})
     if class_counts:
-        print("\n  - Predicted class distribution -")
+        print("\n  - Распределение предсказанных классов -")
         for cls, cnt in sorted(class_counts.items()):
             pct = cnt / cfg.n_samples * 100
             print(f"    {cls:<44} {cnt:>3}  ({pct:.0f}%)")
@@ -339,18 +339,18 @@ def _print_summary_table(results: list[SampleMetrics], summary: dict[str, Any], 
         + r.faithfulness_time_s + r.sanity_time_s
         for r in results
     )
-    print(f"\n  Total wall time: {total_time:.1f}s")
+    print(f"\n  Суммарное время: {total_time:.1f}s")
     print(f"{'='*72}\n")
 
 
-# -- Image benchmark ------------------------------------------------------------
+# -- Бенчмарк изображений -------------------------------------------------------
 
 IMAGE_METHODS = ["gradcam", "gradcam_pp", "guided_bp"]
 IMAGE_BASELINES = ["zero", "mean", "gaussian_blur"]
 IMAGE_METHOD_LABELS = {"gradcam": "Grad-CAM", "gradcam_pp": "Grad-CAM++", "guided_bp": "Guided BP"}
 _IMAGE_STAGE_LABELS = [
-    "Original", "fc randomized", "fc+layer4 randomized",
-    "fc+layer4+layer3 randomized", "fc+layer4+3+2 randomized", "All layers randomized",
+    "Оригинал", "fc рандомизирован", "fc+layer4 рандомизированы",
+    "fc+layer4+layer3 рандомизированы", "fc+layer4+3+2 рандомизированы", "Все слои рандомизированы",
 ]
 
 
@@ -464,15 +464,15 @@ def _plot_faithfulness_by_method(rows: list[dict], path: Path) -> None:
             data[r["method"]][r["baseline"]]["del"].append(float(r["deletion_auc"]))
 
     baseline_colors = {"zero": "#2563eb", "mean": "#16a34a", "gaussian_blur": "#ea580c"}
-    baseline_labels = {"zero": "Black (zero)", "mean": "ImageNet mean", "gaussian_blur": "Blur"}
+    baseline_labels = {"zero": "Чёрный (zero)", "mean": "Среднее ImageNet", "gaussian_blur": "Блур"}
     x = np.arange(len(IMAGE_METHODS))
     bar_width = 0.22
     offsets = [-bar_width, 0.0, bar_width]
 
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
     for ax, metric_key, title in [
-        (axes[0], "ins", "Insertion AUC (ins better)"),
-        (axes[1], "del", "Deletion AUC (del better)"),
+        (axes[0], "ins", "AUC включения (выше = лучше)"),
+        (axes[1], "del", "AUC исключения (ниже = лучше)"),
     ]:
         for b_idx, baseline in enumerate(IMAGE_BASELINES):
             means, stds = [], []
@@ -485,13 +485,13 @@ def _plot_faithfulness_by_method(rows: list[dict], path: Path) -> None:
                    alpha=0.8, yerr=stds, capsize=4, error_kw={"elinewidth": 1})
         ax.set_xticks(x)
         ax.set_xticklabels([IMAGE_METHOD_LABELS[m] for m in IMAGE_METHODS])
-        ax.set_ylabel("Mean AUC +/- std")
+        ax.set_ylabel("Среднее AUC +/- std")
         ax.set_title(title)
         ax.legend(title="Baseline", fontsize=8)
         ax.set_ylim(0, 1.0)
         ax.grid(axis="y", alpha=0.3)
 
-    fig.suptitle("Image Faithfulness: Insertion & Deletion AUC by Method and Baseline", y=1.02)
+    fig.suptitle("Достоверность изображений: AUC включения/исключения по методу и базе", y=1.02)
     plt.tight_layout()
     plt.savefig(path, dpi=150, bbox_inches="tight")
     plt.close()
@@ -524,13 +524,13 @@ def _plot_sanity_cascade_mean(rows: list[dict], path: Path) -> None:
                 color=s["color"], linestyle=s["ls"], marker="o", linewidth=2)
         ax.fill_between(xs, means - stds, means + stds, alpha=0.15, color=s["color"])
 
-    ax.axhline(0.3, color="gray", linestyle="--", alpha=0.5, linewidth=1, label="SSIM = 0.3 threshold")
+    ax.axhline(0.3, color="gray", linestyle="--", alpha=0.5, linewidth=1, label="SSIM = 0.3 (порог)")
     ax.set_xticks(xs)
     ax.set_xticklabels(x_labels)
-    ax.set_xlabel("Randomization stage")
-    ax.set_ylabel("Mean SSIM (across images) +/- std")
+    ax.set_xlabel("Этап рандомизации")
+    ax.set_ylabel("Среднее SSIM (по изображениям) +/- std")
     ax.set_ylim(-0.05, 1.05)
-    ax.set_title("Sanity Check - SSIM Cascade (Adebayo et al. 2018)")
+    ax.set_title("Проверка адекватности — SSIM-каскад (Adebayo et al. 2018)")
     ax.legend(fontsize=9)
     ax.grid(alpha=0.3)
     plt.tight_layout()
@@ -570,11 +570,11 @@ def _plot_sanity_final_distribution(rows: list[dict], path: Path) -> None:
         ax.scatter([pos + j for j in jitter], vals,
                    color=colors[method], s=35, alpha=0.9, zorder=5)
 
-    ax.axhline(0.3, color="gray", linestyle="--", alpha=0.5, linewidth=1, label="SSIM = 0.3 threshold")
+    ax.axhline(0.3, color="gray", linestyle="--", alpha=0.5, linewidth=1, label="SSIM = 0.3 (порог)")
     ax.set_xticks(positions)
     ax.set_xticklabels([IMAGE_METHOD_LABELS[m] for m in IMAGE_METHODS])
-    ax.set_ylabel("SSIM at full randomization (stage 5)")
-    ax.set_title("Sanity Check - Final SSIM Distribution by Method")
+    ax.set_ylabel("SSIM при полной рандомизации (этап 5)")
+    ax.set_title("Проверка адекватности — распределение финального SSIM по методам")
     ax.set_ylim(-0.05, 1.05)
     ax.legend(fontsize=9)
     ax.grid(axis="y", alpha=0.3)
@@ -586,12 +586,12 @@ def _plot_sanity_final_distribution(rows: list[dict], path: Path) -> None:
 def _print_image_summary(faith_rows: list[dict], sanity_wide_rows: list[dict]) -> None:
     sep = "=" * 72
     print(f"\n{sep}")
-    print("  Image Benchmark -- Final Summary")
+    print("  Бенчмарк изображений -- Итоговая сводка")
     print(sep)
 
     if faith_rows:
-        print("\n  - Faithfulness (insertion_auc, mean across images) -")
-        print(f"  {'Method':<14} {'Baseline':<16} {'Ins. AUC':>9}  {'Del. AUC':>9}")
+        print("\n  - Достоверность (insertion_auc, среднее по изображениям) -")
+        print(f"  {'Метод':<14} {'Baseline':<16} {'Ins. AUC':>9}  {'Del. AUC':>9}")
         print(f"  {sep}")
         for method in IMAGE_METHODS:
             for baseline in IMAGE_BASELINES:
@@ -603,8 +603,8 @@ def _print_image_summary(faith_rows: list[dict], sanity_wide_rows: list[dict]) -
                 print(f"  {IMAGE_METHOD_LABELS[method]:<14} {baseline:<16} {ins_s:>14}  {del_s:>14}")
 
     if sanity_wide_rows:
-        print("\n  - Sanity Check (ssim_final, mean across images) -")
-        print(f"  {'Method':<14} {'SSIM[5] mean+/-std':>18}  {'Passed (SSIM<0.3)':>18}")
+        print("\n  - Адекватность (ssim_final, среднее по изображениям) -")
+        print(f"  {'Метод':<14} {'SSIM[5] mean+/-std':>18}  {'Прошли (SSIM<0.3)':>18}")
         print(f"  {sep}")
         for method in IMAGE_METHODS:
             group = [r for r in sanity_wide_rows if r["method"] == method]
@@ -629,9 +629,9 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
     ) if images_dir.exists() else []
 
     if not image_paths:
-        print(f"\n  No images found in: {images_dir}")
-        print("  Place test images there (recommended: 5-10 diverse ImageNet classes).")
-        print("  Supported formats: .jpg, .jpeg, .png")
+        print(f"\n  Изображений не найдено в: {images_dir}")
+        print("  Поместите туда тестовые изображения (рекомендуется: 5-10 разных классов ImageNet).")
+        print("  Поддерживаемые форматы: .jpg, .jpeg, .png")
         return
 
     run_faith = not args.no_faithfulness_images
@@ -642,27 +642,27 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
     est_min = max(1, round(est_s / 60))
 
     print(f"\n{'='*72}")
-    print("  Image Benchmark")
+    print("  Бенчмарк изображений")
     print(f"{'='*72}")
-    print(f"  Images dir  : {images_dir}")
-    print(f"  Images ({n_images}) : {', '.join(p.name for p in image_paths)}")
-    print(f"  Methods     : {', '.join(IMAGE_METHODS)}")
-    print(f"  Faithfulness: {'yes (' + ', '.join(IMAGE_BASELINES) + ')' if run_faith else 'skipped (--no-faithfulness-images)'}")
-    print(f"  Sanity      : {'yes (cascade, 6 stages)' if run_sanity else 'skipped (--no-sanity-images)'}")
-    print(f"\n  This sweep will process {n_images} images x {len(IMAGE_METHODS)} methods "
-          f"x ({len(IMAGE_BASELINES)} baselines Faithfulness + 1 Sanity).")
-    print(f"  Estimated runtime on CPU: ~{est_min} minutes. Proceed? [y/N]")
+    print(f"  Папка изображений : {images_dir}")
+    print(f"  Изображения ({n_images}) : {', '.join(p.name for p in image_paths)}")
+    print(f"  Методы            : {', '.join(IMAGE_METHODS)}")
+    print(f"  Faithfulness      : {'yes (' + ', '.join(IMAGE_BASELINES) + ')' if run_faith else 'пропущено (--no-faithfulness-images)'}")
+    print(f"  Sanity            : {'yes (каскад, 6 этапов)' if run_sanity else 'пропущено (--no-sanity-images)'}")
+    print(f"\n  Проход обработает {n_images} изображений x {len(IMAGE_METHODS)} методов "
+          f"x ({len(IMAGE_BASELINES)} базы Faithfulness + 1 Sanity).")
+    print(f"  Примерное время на CPU: ~{est_min} мин. Продолжить? [y/N]")
 
     if not args.yes:
         resp = input("  ").strip().lower()
         if resp != "y":
-            print("  Aborted.")
+            print("  Отменено.")
             return
     else:
-        print("  Auto-confirmed (--yes).")
+        print("  Подтверждено автоматически (--yes).")
 
-    # Load ResNet18 into cache once
-    print("\n  Loading ResNet18...", end=" ", flush=True)
+    # Загружаем ResNet18 в кэш один раз
+    print("\n  Загрузка ResNet18...", end=" ", flush=True)
     from app.services.model_loader import _load_image_model, _cache as _model_cache
     if "image_model" not in _model_cache:
         _load_image_model()
@@ -682,7 +682,7 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
         print(f"\n  [{img_idx+1}/{n_images}] {img_name}", flush=True)
 
         for method in IMAGE_METHODS:
-            # Faithfulness
+            # Достоверность (Faithfulness)
             if run_faith:
                 for baseline in IMAGE_BASELINES:
                     try:
@@ -717,7 +717,7 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
                         })
                         nan_count += 1
 
-            # Sanity
+            # Адекватность (Sanity)
             if run_sanity:
                 try:
                     from app.services.image_sanity import run_image_sanity_cascade
@@ -770,7 +770,7 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
 
     wall_total = time.perf_counter() - wall_start
 
-    # -- Write outputs ---------------------------------------------------------
+    # -- Запись выходных файлов ------------------------------------------------
     plots_dir = out_dir / "plots"
     plots_dir.mkdir(parents=True, exist_ok=True)
 
@@ -807,7 +807,7 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
         except Exception as exc:
             logger.warning("Plot sanity_final_distribution failed: %s", exc)
 
-    # Benchmark config
+    # Конфигурация бенчмарка
     config = {
         "timestamp": datetime.now().isoformat(timespec="seconds"),
         "seed": args.seed,
@@ -826,7 +826,7 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
     }
     (out_dir / "benchmark_config.json").write_text(json.dumps(config, indent=2))
 
-    # Statistical report via statistical_tests.py
+    # Статистический отчёт через statistical_tests.py
     try:
         st_path = Path(__file__).parent / "statistical_tests.py"
         spec = importlib.util.spec_from_file_location("statistical_tests", st_path)
@@ -836,17 +836,17 @@ def run_image_benchmark(args: argparse.Namespace, out_dir: Path) -> None:
     except Exception as exc:
         logger.warning("Statistical report failed: %s", exc)
 
-    print(f"\n  Output files in: {out_dir}")
+    print(f"\n  Выходные файлы в: {out_dir}")
     for f in sorted(out_dir.rglob("*")):
         if f.is_file():
             print(f"    {f.relative_to(out_dir)}")
 
-    print(f"\n  Wall time: {wall_total:.1f}s ({wall_total/60:.1f} min)  NaN combos: {nan_count}")
+    print(f"\n  Время: {wall_total:.1f}s ({wall_total/60:.1f} мин)  NaN-комбинаций: {nan_count}")
 
     _print_image_summary(faith_rows, sanity_wide_rows)
 
 
-# -- CLI entry point ------------------------------------------------------------
+# -- Точка входа CLI ------------------------------------------------------------
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
@@ -855,55 +855,55 @@ def _parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--n-samples", type=int, default=None, metavar="N",
-        help="Number of random tabular samples (default: 20; 0 when --images only)",
+        help="Количество случайных табличных образцов (по умолчанию: 20; 0 при --images only)",
     )
     p.add_argument(
         "--out", type=Path, default=None, metavar="DIR",
-        help="Output directory (default: benchmark_results/<ts>/ or results/images/<ts>/)",
+        help="Выходная директория (по умолчанию: benchmark_results/<ts>/ или results/images/<ts>/)",
     )
-    p.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
+    p.add_argument("--seed", type=int, default=42, help="Случайное зерно (по умолчанию: 42)")
     p.add_argument(
         "--shap-samples", type=int, default=50, metavar="N",
-        help="SHAP KernelExplainer perturbation samples per call (default: 50)",
+        help="Число возмущений SHAP KernelExplainer на вызов (по умолчанию: 50)",
     )
     p.add_argument(
         "--lime-samples", type=int, default=200, metavar="N",
-        help="LIME perturbation samples per call (default: 200)",
+        help="Число возмущений LIME на вызов (по умолчанию: 200)",
     )
     p.add_argument(
         "--no-stability", action="store_true",
-        help="Skip stability analysis",
+        help="Пропустить анализ устойчивости",
     )
     p.add_argument(
         "--no-faithfulness", action="store_true",
-        help="Skip tabular faithfulness curves",
+        help="Пропустить кривые достоверности для табличных данных",
     )
     p.add_argument(
         "--sanity", action="store_true",
-        help="Include tabular sanity checks",
+        help="Включить проверки адекватности для табличных данных",
     )
-    # Image benchmark flags
+    # Флаги бенчмарка изображений
     p.add_argument(
         "--images", action="store_true",
-        help="Enable image benchmark (Faithfulness + Sanity across all images in --images-dir)",
+        help="Включить бенчмарк изображений (Faithfulness + Sanity по всем изображениям в --images-dir)",
     )
     p.add_argument(
         "--images-dir", type=Path, default=None, metavar="DIR",
-        help="Directory with benchmark images (default: backend/sample_data/images/)",
+        help="Директория с тестовыми изображениями (по умолчанию: backend/sample_data/images/)",
     )
     p.add_argument(
         "--no-sanity-images", action="store_true",
-        help="Skip image sanity check cascade",
+        help="Пропустить каскад проверки адекватности для изображений",
     )
     p.add_argument(
         "--no-faithfulness-images", action="store_true",
-        help="Skip image insertion/deletion faithfulness",
+        help="Пропустить faithfulness включения/исключения для изображений",
     )
     p.add_argument(
         "--yes", action="store_true",
-        help="Auto-confirm all prompts (non-interactive)",
+        help="Автоматически подтверждать все запросы (неинтерактивный режим)",
     )
-    p.add_argument("--verbose", action="store_true", help="Emit DEBUG logs")
+    p.add_argument("--verbose", action="store_true", help="Включить DEBUG-логирование")
     return p.parse_args()
 
 
@@ -913,10 +913,10 @@ def main() -> None:
     if args.verbose:
         logging.getLogger().setLevel(logging.DEBUG)
 
-    # -- n_samples default depends on mode ------------------------------------
+    # -- Значение n_samples зависит от режима ---------------------------------
     n_samples: int = args.n_samples if args.n_samples is not None else (0 if args.images else 20)
 
-    # -- Output directory -----------------------------------------------------
+    # -- Выходная директория ---------------------------------------------------
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     if args.out:
         out_dir: Path = args.out
@@ -926,7 +926,7 @@ def main() -> None:
         out_dir = Path(__file__).resolve().parents[1] / "benchmark_results" / ts
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # -- Tabular benchmark (skipped when --images only) ------------------------
+    # -- Табличный бенчмарк (пропускается при --images only) ------------------
     if n_samples > 0:
         cfg = BenchmarkConfig(
             n_samples=n_samples,
@@ -938,35 +938,35 @@ def main() -> None:
             run_sanity=args.sanity,
         )
 
-        print("Loading model artifacts...", flush=True)
+        print("Загрузка артефактов модели...", flush=True)
         from app.services.model_loader import _load_tabular_model, _cache
         from app.services.adapters.pytorch_adapter import PyTorchTabularAdapter
 
         _load_tabular_model()
         if "tabular_adapter" not in _cache:
-            print("ERROR: tabular model artifacts not found.")
-            print("Run: python scripts/train_tabular_model.py")
+            print("ОШИБКА: артефакты табличной модели не найдены.")
+            print("Запустите: python scripts/train_tabular_model.py")
             sys.exit(1)
         adapter: PyTorchTabularAdapter = _cache["tabular_adapter"]
 
         config_path = out_dir / "benchmark_config.json"
         config_path.write_text(json.dumps(asdict(cfg), indent=2))
-        print(f"Config saved -> {config_path}")
+        print(f"Конфигурация сохранена -> {config_path}")
 
         runner = BenchmarkRunner(cfg, adapter)
         wall_start = time.perf_counter()
-        print(f"\nRunning {cfg.n_samples} tabular samples...")
+        print(f"\nОбработка {cfg.n_samples} табличных образцов...")
         results = runner.run()
         wall_total = time.perf_counter() - wall_start
 
         per_sample_path = out_dir / "per_sample.csv"
         _write_per_sample_csv(results, per_sample_path)
-        print(f"Per-sample data -> {per_sample_path}")
+        print(f"Данные по образцам -> {per_sample_path}")
 
         summary = _compute_summary(results)
         summary_path = out_dir / "summary.csv"
         _write_summary_csv(summary, summary_path)
-        print(f"Summary stats  -> {summary_path}")
+        print(f"Сводная статистика -> {summary_path}")
 
         full_report_path = out_dir / "report.json"
         full_report_path.write_text(
@@ -977,10 +977,10 @@ def main() -> None:
                 default=lambda v: None if v != v else v,
             )
         )
-        print(f"Full report    -> {full_report_path}")
+        print(f"Полный отчёт   -> {full_report_path}")
         _print_summary_table(results, summary, cfg)
 
-    # -- Image benchmark -------------------------------------------------------
+    # -- Бенчмарк изображений --------------------------------------------------
     if args.images:
         run_image_benchmark(args, out_dir)
 

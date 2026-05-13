@@ -8,7 +8,7 @@ interface Props {
 
 type XAIMethod = 'shap' | 'lime'
 
-// ── Threshold helpers ─────────────────────────────────────────────────────────
+// ── Вспомогательные функции порогов ──────────────────────────────────────────
 
 function cvColor(v: number) {
   if (v < 0.1) return 'text-green-700'
@@ -29,24 +29,24 @@ function cosColor(v: number) {
 }
 
 function cvLabel(v: number) {
-  if (v < 0.1) return 'Stable'
-  if (v < 0.3) return 'Moderate'
-  return 'Unstable'
+  if (v < 0.1) return 'Стабильно'
+  if (v < 0.3) return 'Умеренно'
+  return 'Нестабильно'
 }
 
 function lipLabel(v: number) {
-  if (v < 1.0) return 'Stable'
-  if (v < 3.0) return 'Moderate'
-  return 'Unstable'
+  if (v < 1.0) return 'Стабильно'
+  if (v < 3.0) return 'Умеренно'
+  return 'Нестабильно'
 }
 
 function cosLabel(v: number) {
-  if (v > 0.9) return 'Stable'
-  if (v > 0.7) return 'Moderate'
-  return 'Unstable'
+  if (v > 0.9) return 'Стабильно'
+  if (v > 0.7) return 'Умеренно'
+  return 'Нестабильно'
 }
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+// ── Подкомпоненты ─────────────────────────────────────────────────────────────
 
 function MetricBox({
   label,
@@ -81,7 +81,7 @@ function CvChart({
   featureNames: string[]
 }) {
   const MAX = 15
-  // Sort by CV descending, take top MAX
+  // Сортируем по убыванию CV, берём топ MAX
   const indexed = metrics.cv_per_feature.map((v, i) => ({ v, name: featureNames[i] }))
   indexed.sort((a, b) => b.v - a.v)
   const top = indexed.slice(0, MAX).reverse()
@@ -106,7 +106,7 @@ function CvChart({
         margin: { l: 10, r: 30, t: 10, b: 40 },
         height: 380,
         xaxis: {
-          title: 'Coefficient of Variation',
+          title: 'Коэффициент вариации',
           zeroline: true,
           zerolinecolor: '#d1d5db',
           gridcolor: '#f3f4f6',
@@ -121,7 +121,7 @@ function CvChart({
   )
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Основной компонент ────────────────────────────────────────────────────────
 
 export default function StabilityCard({ result }: Props) {
   const [xaiMethod, setXaiMethod] = useState<XAIMethod>('shap')
@@ -131,10 +131,10 @@ export default function StabilityCard({ result }: Props) {
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-gray-800">Stability Analysis</h2>
+          <h2 className="text-base font-semibold text-gray-800">Анализ устойчивости (Stability)</h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            {result.n_repeats} repeats · {result.n_perturbations} perturbations ·
-            σ = 10 % of feature std
+            {result.n_repeats} повторений · {result.n_perturbations} возмущений ·
+            σ = 10% от std признака
           </p>
         </div>
         <div className="flex rounded-lg border border-gray-200 overflow-hidden">
@@ -152,56 +152,56 @@ export default function StabilityCard({ result }: Props) {
         </div>
       </div>
 
-      {/* Summary metrics */}
+      {/* Сводные метрики */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <MetricBox
-          label="Mean CV"
+          label="Среднее CV"
           value={metrics.cv_mean.toFixed(4)}
           valueClass={cvColor(metrics.cv_mean)}
           badge={cvLabel(metrics.cv_mean)}
         />
         <MetricBox
-          label="Lipschitz estimate"
+          label="Оценка Липшица"
           value={metrics.lipschitz_estimate.toFixed(4)}
           valueClass={lipColor(metrics.lipschitz_estimate)}
           badge={lipLabel(metrics.lipschitz_estimate)}
         />
         <MetricBox
-          label="Mean cosine similarity"
+          label="Среднее косинусное сходство"
           value={metrics.mean_cosine_similarity.toFixed(4)}
           valueClass={cosColor(metrics.mean_cosine_similarity)}
           badge={cosLabel(metrics.mean_cosine_similarity)}
         />
       </div>
 
-      {/* CV per feature chart */}
+      {/* График CV по признакам */}
       <div>
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">
-          CV per feature — top 15 most variable ({xaiMethod.toUpperCase()})
+          CV по признакам — топ 15 наиболее нестабильных ({xaiMethod.toUpperCase()})
         </p>
         <CvChart metrics={metrics} featureNames={result.feature_names} />
       </div>
 
-      {/* Legend */}
+      {/* Легенда */}
       <div className="flex flex-wrap gap-4 text-xs text-gray-500">
         <span className="flex items-center gap-1">
           <span className="inline-block w-3 h-3 rounded-sm bg-green-600" />
-          Stable (CV &lt; 0.1 · L̂ &lt; 1 · cos &gt; 0.9)
+          Стабильно (CV &lt; 0.1 · L̂ &lt; 1 · cos &gt; 0.9)
         </span>
         <span className="flex items-center gap-1">
           <span className="inline-block w-3 h-3 rounded-sm bg-yellow-500" />
-          Moderate
+          Умеренно
         </span>
         <span className="flex items-center gap-1">
           <span className="inline-block w-3 h-3 rounded-sm bg-red-600" />
-          Unstable
+          Нестабильно
         </span>
       </div>
 
       <p className="text-xs text-gray-400">
-        <span className="font-medium">CV:</span> variance across {result.n_repeats} repeated runs (lower = more reproducible).&nbsp;
-        <span className="font-medium">Lipschitz L̂:</span> max explanation shift per unit input shift across {result.n_perturbations} perturbations.&nbsp;
-        <span className="font-medium">Cosine:</span> directional agreement with the original explanation under perturbation.
+        <span className="font-medium">CV:</span> дисперсия по {result.n_repeats} повторным запускам (ниже = лучше).&nbsp;
+        <span className="font-medium">Оценка Липшица L̂:</span> максимальный сдвиг объяснения на единицу сдвига входа по {result.n_perturbations} возмущениям.&nbsp;
+        <span className="font-medium">Косинус:</span> направленное совпадение с исходным объяснением при возмущениях.
       </p>
     </div>
   )

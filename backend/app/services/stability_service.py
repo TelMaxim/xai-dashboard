@@ -1,22 +1,22 @@
 """
-Stability analysis for SHAP and LIME explanations.
+Анализ устойчивости объяснений SHAP и LIME.
 
-Three metrics are computed (Alvarez-Melis & Jaakkola 2018):
+Вычисляются три метрики (Alvarez-Melis & Jaakkola 2018):
 
-  CV (Coefficient of Variation)
-    Run the explainer n_repeats times on the same input with different random
-    seeds.  For each feature i: CV_i = std_i / (|mean_i| + ε).  cv_mean is
-    the mean over all features.  Lower is more stable.
+  CV (коэффициент вариации)
+    Запускаем метод объяснения n_repeats раз на одном входе с разными
+    случайными зёрнами. Для каждого признака i: CV_i = std_i / (|mean_i| + eps).
+    cv_mean — среднее по всем признакам. Меньше = устойчивее.
 
-  Lipschitz estimate
-    Generate n_perturbations noisy copies x' of the input (noise ~ N(0, σ²·Σ)
-    where Σ = diag(background std)).  Compute:
-      L̂ = max_k  ‖e(x') − e(x)‖₂ / ‖x' − x‖₂
-    Lower is more stable.
+  Оценка Липшица
+    Генерируем n_perturbations зашумлённых копий x' входа (шум ~ N(0, sigma^2 * Sigma),
+    где Sigma = diag(std фонового распределения)). Вычисляем:
+      L = max_k  ||e(x') - e(x)||_2 / ||x' - x||_2
+    Меньше = устойчивее.
 
-  Mean cosine similarity
-    cos(e(x'), e(x)) averaged over the n_perturbations perturbations.
-    Higher is more stable (direction of the explanation is preserved).
+  Среднее косинусное сходство
+    cos(e(x'), e(x)), усреднённое по n_perturbations возмущениям.
+    Больше = устойчивее (направление объяснения сохраняется).
 """
 from collections.abc import Callable
 from typing import Any
@@ -30,10 +30,10 @@ from app.services.adapters.base import ModelAdapter
 
 _CLASS_NAMES = ["malignant", "benign"]
 
-# Cached SHAP backgrounds keyed by adapter id (shared across calls)
+# Кэш фоновых данных SHAP по id адаптера (общий между вызовами)
 _shap_bg_cache: dict[int, Any] = {}
 
-_SHAP_NSAMPLES = 50   # fewer samples → faster; acceptable for stability runs
+_SHAP_NSAMPLES = 50   # меньше выборок -> быстрее; достаточно для анализа устойчивости
 _LIME_NSAMPLES = 200
 
 
@@ -102,14 +102,14 @@ def _stability_metrics(
     perturb_vals: list[np.ndarray],
     perturb_deltas: list[np.ndarray],
 ) -> MethodStability:
-    # ── CV (from repeats) ────────────────────────────────────────────────────
+    # ── CV (из повторных запусков) ───────────────────────────────────────────
     mat = np.array(repeat_vals)           # (n_repeats, n_features)
     means = mat.mean(axis=0)
     stds = mat.std(axis=0)
     cv_per = (stds / (np.abs(means) + 1e-8)).tolist()
     cv_mean = float(np.mean(cv_per))
 
-    # ── Lipschitz + cosine (from perturbations) ──────────────────────────────
+    # ── Липшиц + косинус (из возмущений) ────────────────────────────────────
     lip_values: list[float] = []
     cos_values: list[float] = []
     for e_k, delta in zip(perturb_vals, perturb_deltas):
@@ -144,24 +144,24 @@ def compute_stability(
         if on_stage:
             on_stage(name)
 
-    # ── Base explanation (seed=42) ───────────────────────────────────────────
-    _stage("Computing base SHAP explanation")
+    # ── Базовое объяснение (seed=42) ─────────────────────────────────────────
+    _stage("Вычисление базового объяснения SHAP")
     shap_base = _shap_once(x_raw, adapter, pred_class, seed=42)
 
-    _stage("Computing base LIME explanation")
+    _stage("Вычисление базового объяснения LIME")
     lime_base = _lime_once(x_raw, adapter, pred_class, random_state=42)
 
-    # ── Repeats (CV) ─────────────────────────────────────────────────────────
+    # ── Повторные запуски (CV) ───────────────────────────────────────────────
     shap_repeats: list[np.ndarray] = []
     lime_repeats: list[np.ndarray] = []
     for i in range(n_repeats):
-        _stage(f"SHAP stability — repeat {i + 1}/{n_repeats}")
+        _stage(f"Устойчивость SHAP — повтор {i + 1}/{n_repeats}")
         shap_repeats.append(_shap_once(x_raw, adapter, pred_class, seed=i * 7 + 1))
     for i in range(n_repeats):
-        _stage(f"LIME stability — repeat {i + 1}/{n_repeats}")
+        _stage(f"Устойчивость LIME — повтор {i + 1}/{n_repeats}")
         lime_repeats.append(_lime_once(x_raw, adapter, pred_class, random_state=i * 7 + 1))
 
-    # ── Perturbations (Lipschitz + cosine) ───────────────────────────────────
+    # ── Возмущения (Липшиц + косинус) ───────────────────────────────────────
     shap_perturb: list[np.ndarray] = []
     lime_perturb: list[np.ndarray] = []
     deltas: list[np.ndarray] = []
@@ -170,9 +170,9 @@ def compute_stability(
         x_p = x_raw + delta
         deltas.append(delta)
 
-        _stage(f"SHAP stability — perturbation {i + 1}/{n_perturbations}")
+        _stage(f"Устойчивость SHAP — возмущение {i + 1}/{n_perturbations}")
         shap_perturb.append(_shap_once(x_p, adapter, pred_class, seed=42))
-        _stage(f"LIME stability — perturbation {i + 1}/{n_perturbations}")
+        _stage(f"Устойчивость LIME — возмущение {i + 1}/{n_perturbations}")
         lime_perturb.append(_lime_once(x_p, adapter, pred_class, random_state=42))
 
     shap_metrics = _stability_metrics(shap_base, shap_repeats, shap_perturb, deltas)

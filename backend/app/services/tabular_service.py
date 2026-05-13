@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 _CLASS_NAMES = ["malignant", "benign"]
 _TOP_K = 5
 
-# Module-level SHAP background cache keyed by adapter id
+# Кэш фонового распределения SHAP на уровне модуля (ключ — id адаптера)
 _shap_background_cache: dict[int, Any] = {}
 
 
@@ -30,7 +30,7 @@ def _shap_background(adapter: ModelAdapter) -> Any:
     if key not in _shap_background_cache:
         bg = adapter.get_background_data()
         _shap_background_cache[key] = shap.kmeans(bg, 10)
-        logger.info("SHAP background prepared (%d samples).", len(bg))
+        logger.info("Фоновое распределение SHAP подготовлено (%d образцов).", len(bg))
     return _shap_background_cache[key]
 
 
@@ -119,17 +119,17 @@ def analyze(
 
     feature_names = adapter.get_feature_names()
 
-    _stage("Running prediction")
+    _stage("Выполнение предсказания")
     probs = adapter.predict_proba(x_raw.reshape(1, -1))[0]
     pred_class = int(probs.argmax())
 
-    _stage("Computing SHAP values")
+    _stage("Вычисление значений SHAP")
     shap_vals = _compute_shap(x_raw, adapter, pred_class)
 
-    _stage("Computing LIME values")
+    _stage("Вычисление значений LIME")
     lime_vals = _compute_lime(x_raw, adapter, pred_class)
 
-    _stage("Computing agreement metrics")
+    _stage("Вычисление метрик согласованности")
     background = adapter.get_background_data()
     expected_value = float(adapter.predict_proba(background)[:, pred_class].mean())
     feature_details = [
@@ -144,13 +144,13 @@ def analyze(
 
     if len(shap_vals) != len(feature_names) or len(lime_vals) != len(feature_names):
         logger.error(
-            "Vector length mismatch — SHAP: %d, LIME: %d, features: %d",
+            "Несоответствие длин векторов — SHAP: %d, LIME: %d, признаков: %d",
             len(shap_vals), len(lime_vals), len(feature_names),
         )
         raise ValueError(
-            f"SHAP/LIME vector length mismatch "
+            f"Несоответствие длин векторов SHAP/LIME "
             f"(shap={len(shap_vals)}, lime={len(lime_vals)}, features={len(feature_names)}). "
-            "Cannot compute agreement metrics."
+            "Невозможно вычислить метрики согласованности."
         )
     agreement = _compute_agreement(shap_vals, lime_vals)
     verdict = _verdict(agreement)

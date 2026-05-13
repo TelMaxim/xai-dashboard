@@ -17,10 +17,10 @@ const BASELINE_COLORS: Record<string, string> = {
 }
 
 const BASELINE_LABELS: Record<string, string> = {
-  zero: 'Zero',
-  mean: 'Mean',
-  gaussian: 'Gaussian',
-  median: 'Median',
+  zero: 'Нулевой',
+  mean: 'Среднее',
+  gaussian: 'Гауссовый',
+  median: 'Медиана',
 }
 
 function AucTable({ curves, curveType }: { curves: FaithfulnessCurve[]; curveType: CurveType }) {
@@ -29,7 +29,7 @@ function AucTable({ curves, curveType }: { curves: FaithfulnessCurve[]; curveTyp
       <thead>
         <tr className="border-b border-gray-200">
           <th className="text-left py-2 pr-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">
-            Baseline
+            Стратегия
           </th>
           <th className="text-right py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
             Insertion AUC
@@ -87,15 +87,15 @@ export default function FaithfulnessCard({ result }: Props) {
       width: 2,
       dash: curveType === 'deletion' ? ('dash' as const) : ('solid' as const),
     },
-    hovertemplate: `<b>${BASELINE_LABELS[c.baseline]}</b><br>Features: %{x:.0%}<br>P(${result.predicted_class}): %{y:.3f}<extra></extra>`,
+    hovertemplate: `<b>${BASELINE_LABELS[c.baseline]}</b><br>Признаки: %{x:.0%}<br>P(${result.predicted_class}): %{y:.3f}<extra></extra>`,
   }))
 
-  const yAxisTitle = curveType === 'insertion' ? 'P(predicted class) — insertion' : 'P(predicted class) — deletion'
+  const yAxisTitle = curveType === 'insertion' ? 'P(предсказанный класс) — insertion' : 'P(предсказанный класс) — deletion'
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-gray-800">Кривые достоверности(Faithfulness)</h2>
+        <h2 className="text-base font-semibold text-gray-800">Кривые достоверности (Faithfulness)</h2>
         <div className="flex gap-2">
           {/* Переключатель метода XAI */}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
@@ -111,7 +111,7 @@ export default function FaithfulnessCard({ result }: Props) {
               </button>
             ))}
           </div>
-          {/* Переключатель типа Curve */}
+          {/* Переключатель типа кривой */}
           <div className="flex rounded-lg border border-gray-200 overflow-hidden">
             {(['insertion', 'deletion'] as CurveType[]).map((ct) => (
               <button
@@ -135,7 +135,7 @@ export default function FaithfulnessCard({ result }: Props) {
           margin: { l: 55, r: 20, t: 20, b: 50 },
           height: 320,
           xaxis: {
-            title: 'Fraction of features revealed',
+            title: 'Доля раскрытых признаков',
             tickformat: '.0%',
             range: [0, 1],
             gridcolor: '#f3f4f6',
@@ -154,7 +154,7 @@ export default function FaithfulnessCard({ result }: Props) {
         style={{ width: '100%' }}
       />
 
-      {/* Таблица AUC  */}
+      {/* Таблица AUC */}
       <div>
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">
           Сводка AUC — {xaiMethod.toUpperCase()}
@@ -165,7 +165,7 @@ export default function FaithfulnessCard({ result }: Props) {
       <p className="text-xs text-gray-400">
         <span className="font-medium">Insertion:</span> более высокий AUC → признаки достаточны для предсказания.&nbsp;
         <span className="font-medium">Deletion:</span> более низкий AUC → признаки необходимы для предсказания.
-        Baselines заменяют замаскированные признаки нулём, mean/median обучающей выборки или гауссовским шумом.
+        Базовые стратегии заменяют замаскированные признаки нулём, средним/медианой обучающей выборки или гауссовским шумом.
       </p>
     </div>
   )

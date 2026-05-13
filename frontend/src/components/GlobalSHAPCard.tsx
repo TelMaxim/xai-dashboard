@@ -9,7 +9,7 @@ export default function GlobalSHAPCard({ result }: Props) {
   const { feature_names, shap_matrix, feature_matrix, expected_value, n_samples, predicted_class } = result
   const n = feature_names.length
 
-  // Среднее абсолютное значение SHAP для каждого признака → ранжировать признаки сверху вниз
+  // Среднее абсолютное значение SHAP для каждого признака → ранжируем сверху вниз
   const meanAbs = feature_names.map((_, fi) =>
     shap_matrix.reduce((sum, row) => sum + Math.abs(row[fi]), 0) / shap_matrix.length,
   )
@@ -27,13 +27,13 @@ export default function GlobalSHAPCard({ result }: Props) {
     }
   }
 
-  // Нормализовать исходные значения для каждого признака к диапазону [0, 1] для цветового отображения
+  // Нормализуем исходные значения признаков к диапазону [0, 1] для цветового отображения
   const featureMin = feature_names.map((_, fi) => Math.min(...feature_matrix.map((r) => r[fi])))
   const featureMax = feature_names.map((_, fi) => Math.max(...feature_matrix.map((r) => r[fi])))
 
-  // Сформировать один scatter-трейс, объединяя все выборки × признаки.
-  // Подход с несколькими трейсами приводил к тому, что Plotly отображал видимо только последние несколько трейсов;
-  // один трейc со всеми точками позволяет избежать этой проблемы рендеринга.
+  // Формируем единый scatter-трейс для всех образцов × признаков.
+  // Несколько трейсов приводили к проблеме рендеринга Plotly (отображались только последние);
+  // единый трейс со всеми точками решает эту проблему.
   const allX: number[] = []
   const allY: number[] = []
   const allColors: number[] = []
@@ -73,7 +73,7 @@ export default function GlobalSHAPCard({ result }: Props) {
         showscale: true,
         colorbar: { title: 'Значение признака', thickness: 12, len: 0.6, x: 1.02 },
       },
-      hovertemplate: '<b>%{text}</b><br>SHAP: %{x:.4f}<br>Value: %{customdata:.4f}<extra></extra>',
+      hovertemplate: '<b>%{text}</b><br>SHAP: %{x:.4f}<br>Значение: %{customdata:.4f}<extra></extra>',
       customdata: allCustom,
       showlegend: false,
     },
@@ -112,7 +112,7 @@ export default function GlobalSHAPCard({ result }: Props) {
           },
           yaxis: {
             tickvals: order.map((_, pos) => pos),        // числовые позиции 0…n-1
-            ticktext: order.map((fi) => feature_names[fi]), // очищенное имя признака для каждой позиции
+            ticktext: order.map((fi) => feature_names[fi]), // имя признака для каждой позиции
             tickfont: { size: 11 },
             gridcolor: '#f3f4f6',
             range: [-0.5, order.length - 0.5],

@@ -28,8 +28,8 @@ def _load_tabular_model() -> None:
 
     if not model_path.exists():
         logger.warning(
-            "Tabular model artifact not found at %s. "
-            "Run `python scripts/train_tabular_model.py` from the backend directory first.",
+            "Артефакт табличной модели не найден по пути %s. "
+            "Запустите `python scripts/train_tabular_model.py` из директории backend.",
             model_path,
         )
         return
@@ -51,7 +51,7 @@ def _load_tabular_model() -> None:
     _cache["scaler"] = scaler
     _cache["feature_names"] = feature_names
     _cache["tabular_adapter"] = adapter
-    logger.info("Tabular model loaded (%d features).", len(feature_names))
+    logger.info("Табличная модель загружена (%d признаков).", len(feature_names))
 
 
 def _load_image_model() -> None:
@@ -61,12 +61,12 @@ def _load_image_model() -> None:
         model = tv_models.resnet18(weights=tv_models.ResNet18_Weights.DEFAULT)
         model.eval()
         _cache["image_model"] = model
-        logger.info("Image model (ResNet18) loaded.")
+        logger.info("Имиджевая модель (ResNet18) загружена.")
     except Exception as exc:
-        logger.warning("Could not load image model: %s", exc)
+        logger.warning("Не удалось загрузить имиджевую модель: %s", exc)
 
 
-# --- accessors ---
+# --- Геттеры ---
 
 def get_tabular_model() -> TabularMLP:
     return _cache["tabular_model"]

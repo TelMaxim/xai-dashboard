@@ -14,11 +14,11 @@ def run_image_faithfulness(
 ) -> dict:
     from app.services.image_faithfulness import compute_faithfulness
 
-    self.update_state(state="PROGRESS", meta={"stage": "Computing attribution heatmap"})
+    self.update_state(state="PROGRESS", meta={"stage": "Построение тепловой карты атрибуций"})
     contents = base64.b64decode(image_b64)
 
-    self.update_state(state="PROGRESS", meta={"stage": f"Running insertion/deletion ({baseline} baseline)"})
+    self.update_state(state="PROGRESS", meta={"stage": f"Включение/исключение пикселей (baseline: {baseline})"})
     result = compute_faithfulness(contents, method=method, layer=layer, baseline=baseline, n_steps=n_steps)
 
-    self.update_state(state="PROGRESS", meta={"stage": "Computing AUC"})
+    self.update_state(state="PROGRESS", meta={"stage": "Вычисление AUC"})
     return result.model_dump()

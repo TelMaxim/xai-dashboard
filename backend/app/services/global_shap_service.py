@@ -11,7 +11,7 @@ from app.services.adapters.pytorch_adapter import PyTorchTabularAdapter
 
 logger = logging.getLogger(__name__)
 
-_N_SAMPLES = 100  # background samples passed to GradientExplainer
+_N_SAMPLES = 100  # фоновые образцы для GradientExplainer
 _shap_bg_cache: dict[int, Any] = {}
 
 
@@ -22,7 +22,7 @@ def _gradient_bg(adapter: PyTorchTabularAdapter) -> torch.Tensor:
         scaler = adapter.get_scaler()
         bg_scaled = scaler.transform(bg_raw).astype(np.float32)
         _shap_bg_cache[key] = torch.from_numpy(bg_scaled)
-        logger.info("GradientExplainer background prepared (%d samples).", len(bg_raw))
+        logger.info("Фоновые данные GradientExplainer подготовлены (%d образцов).", len(bg_raw))
     return _shap_bg_cache[key]
 
 
@@ -37,16 +37,16 @@ def compute_global_shap(
         if on_stage:
             on_stage(name)
 
-    _stage("Preparing background data")
+    _stage("Подготовка фоновых данных")
     bg_tensor = _gradient_bg(adapter)
     model = adapter.get_torch_model()
     scaler = adapter.get_scaler()
     feature_names = adapter.get_feature_names()
 
-    _stage("Building GradientExplainer")
+    _stage("Построение GradientExplainer")
     explainer = shap.GradientExplainer(model, bg_tensor)
 
-    _stage("Selecting explanation samples")
+    _stage("Выбор образцов для объяснения")
     bg_raw = adapter.get_background_data()
     rng = np.random.default_rng(42)
     indices = rng.choice(len(bg_raw), size=min(n_samples, len(bg_raw)), replace=False)
@@ -54,34 +54,34 @@ def compute_global_shap(
     sample_scaled = scaler.transform(sample_raw).astype(np.float32)
     sample_tensor = torch.from_numpy(sample_scaled)
 
-    _stage("Computing SHAP values")
+    _stage("Вычисление значений SHAP")
     shap_raw = explainer.shap_values(sample_tensor)
 
-    # GradientExplainer returns either:
-    #   list-of-arrays → (n_classes, n_samples, n_features) after asarray, or
-    #   single array   → (n_samples, n_features, n_classes)  in newer SHAP builds.
-    # Use n_features to identify the feature axis and slice the class axis correctly.
+    # GradientExplainer возвращает либо:
+    #   список массивов -> (n_classes, n_samples, n_features) после asarray, либо
+    #   один массив    -> (n_samples, n_features, n_classes)  в новых версиях SHAP.
+    # Используем n_features для определения оси признаков и правильной нарезки по классу.
     arr = np.asarray(shap_raw)
     n_feats = len(feature_names)
     if arr.ndim == 3:
         if arr.shape[1] == n_feats:
-            # (n_samples, n_features, n_classes) — slice last axis
+            # (n_samples, n_features, n_classes) — нарезка по последней оси
             shap_matrix = arr[:, :, pred_class]
         else:
-            # (n_classes, n_samples, n_features) — slice first axis
+            # (n_classes, n_samples, n_features) — нарезка по первой оси
             shap_matrix = arr[pred_class]
     else:
         shap_matrix = arr               # (n_samples, n_features)
 
-    _stage("Computing expected value")
+    _stage("Вычисление ожидаемого значения")
     with torch.no_grad():
         logits = model(bg_tensor)
         probs = torch.softmax(logits, dim=1).numpy()
     expected_value = float(probs[:, pred_class].mean())
 
-    _stage("Finalizing")
+    _stage("Завершение")
 
-    # Predicted class from most-common prediction on the background
+    # Предсказанный класс на основе наиболее частого предсказания по фону
     with torch.no_grad():
         sample_logits = model(sample_tensor)
         sample_probs = torch.softmax(sample_logits, dim=1).numpy()

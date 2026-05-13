@@ -9,9 +9,9 @@ class CascadeStep(BaseModel):
 
 
 class MethodSanity(BaseModel):
-    # Progressive layer-randomization: each entry has one more layer scrambled
+    # Каскадная рандомизация: каждая запись добавляет ещё один перемешанный слой
     parameter_randomization: list[CascadeStep]
-    # Explanations from a model trained on randomly permuted labels
+    # Объяснения для модели, обученной на перемешанных метках
     data_randomization: CascadeStep
 
 

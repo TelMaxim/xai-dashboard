@@ -8,22 +8,22 @@ interface Props {
 
 type XAIMethod = 'shap' | 'lime'
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Вспомогательные функции ───────────────────────────────────────────────────
 
 function simColor(v: number) {
-  // For data randomization: LOW similarity is the EXPECTED / good result
+  // При рандомизации данных НИЗКОЕ сходство — ожидаемый (хороший) результат
   if (v < 0.4) return 'text-green-700'
   if (v < 0.7) return 'text-yellow-600'
   return 'text-red-600'
 }
 
 function simLabel(v: number) {
-  if (v < 0.4) return 'Expected (low)'
-  if (v < 0.7) return 'Marginal'
-  return 'Unexpected (high)'
+  if (v < 0.4) return 'Ожидаемо (низкое)'
+  if (v < 0.7) return 'Пограничное'
+  return 'Неожиданно (высокое)'
 }
 
-// ── Cascade chart ─────────────────────────────────────────────────────────────
+// ── График каскада ────────────────────────────────────────────────────────────
 
 function CascadeChart({ cascade }: { cascade: CascadeStep[] }) {
   const labels = cascade.map((s) => s.label)
@@ -37,17 +37,17 @@ function CascadeChart({ cascade }: { cascade: CascadeStep[] }) {
         {
           type: 'scatter' as const,
           mode: 'lines+markers' as const,
-          name: 'Cosine similarity',
+          name: 'Косинусное сходство',
           x: labels,
           y: cosValues,
           line: { color: '#3b82f6', width: 2 },
           marker: { size: 7 },
-          hovertemplate: '<b>%{x}</b><br>Cosine: %{y:.4f}<extra></extra>',
+          hovertemplate: '<b>%{x}</b><br>Косинус: %{y:.4f}<extra></extra>',
         },
         {
           type: 'scatter' as const,
           mode: 'lines+markers' as const,
-          name: 'Spearman ρ',
+          name: 'Спирман ρ',
           x: labels,
           y: rhoValues,
           line: { color: '#f59e0b', width: 2, dash: 'dash' as const },
@@ -57,7 +57,7 @@ function CascadeChart({ cascade }: { cascade: CascadeStep[] }) {
         {
           type: 'scatter' as const,
           mode: 'lines+markers' as const,
-          name: 'Top-5 overlap',
+          name: 'Top-5 перекрытие',
           x: labels,
           y: top5Values,
           line: { color: '#10b981', width: 2, dash: 'dot' as const },
@@ -74,7 +74,7 @@ function CascadeChart({ cascade }: { cascade: CascadeStep[] }) {
           gridcolor: '#f3f4f6',
         },
         yaxis: {
-          title: 'Similarity to original',
+          title: 'Сходство с оригиналом',
           range: [-0.1, 1.05],
           gridcolor: '#f3f4f6',
         },
@@ -89,27 +89,27 @@ function CascadeChart({ cascade }: { cascade: CascadeStep[] }) {
   )
 }
 
-// ── Data randomization summary ────────────────────────────────────────────────
+// ── Сводка по рандомизации данных ─────────────────────────────────────────────
 
 function DataRandSummary({ step }: { step: CascadeStep }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div className="bg-gray-50 rounded-lg p-4">
-        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Cosine similarity</p>
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Косинусное сходство</p>
         <p className={`text-2xl font-bold mt-1 ${simColor(step.cosine_similarity)}`}>
           {step.cosine_similarity.toFixed(4)}
         </p>
         <p className="text-xs text-gray-500 mt-1">{simLabel(step.cosine_similarity)}</p>
       </div>
       <div className="bg-gray-50 rounded-lg p-4">
-        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Spearman ρ</p>
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Спирман ρ</p>
         <p className={`text-2xl font-bold mt-1 ${simColor(step.spearman_correlation)}`}>
           {step.spearman_correlation.toFixed(4)}
         </p>
         <p className="text-xs text-gray-500 mt-1">{simLabel(step.spearman_correlation)}</p>
       </div>
       <div className="bg-gray-50 rounded-lg p-4">
-        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Top-5 overlap</p>
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">Top-5 перекрытие</p>
         <p className={`text-2xl font-bold mt-1 ${simColor(step.top5_overlap)}`}>
           {(step.top5_overlap * 100).toFixed(0)}%
         </p>
@@ -119,7 +119,7 @@ function DataRandSummary({ step }: { step: CascadeStep }) {
   )
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Основной компонент ────────────────────────────────────────────────────────
 
 export default function SanityCard({ result }: Props) {
   const [xaiMethod, setXaiMethod] = useState<XAIMethod>('shap')
@@ -128,7 +128,7 @@ export default function SanityCard({ result }: Props) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-gray-800">Sanity Checks</h2>
+        <h2 className="text-base font-semibold text-gray-800">Проверка адекватности (Sanity Checks)</h2>
         <div className="flex rounded-lg border border-gray-200 overflow-hidden">
           {(['shap', 'lime'] as XAIMethod[]).map((m) => (
             <button
@@ -144,48 +144,48 @@ export default function SanityCard({ result }: Props) {
         </div>
       </div>
 
-      {/* ── Test 1: Parameter randomization cascade ── */}
+      {/* ── Тест 1: каскадная рандомизация параметров ── */}
       <div>
         <p className="text-sm font-semibold text-gray-700 mb-1">
-          Test 1 — Parameter randomization (cascade)
+          Тест 1 — Каскадная рандомизация параметров
         </p>
         <p className="text-xs text-gray-400 mb-3">
-          MLP layers are progressively re-initialized from output to input.
-          Similarity to the original explanation should <span className="font-medium">drop</span> as more
-          layers are randomized — confirming the method is model-dependent.
+          Слои MLP прогрессивно переинициализируются от выходного к входному.
+          Сходство с исходным объяснением должно <span className="font-medium">падать</span> по мере
+          рандомизации — что подтверждает зависимость метода от обученной модели.
         </p>
         <CascadeChart cascade={sanity.parameter_randomization} />
 
-        {/* Final step summary */}
+        {/* Итог последнего шага */}
         {(() => {
           const last = sanity.parameter_randomization[sanity.parameter_randomization.length - 1]
           const drops = last.cosine_similarity < 0.5
           return (
             <div className={`mt-3 rounded-lg px-4 py-2 text-sm border ${drops ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
               {drops
-                ? `✓ Cosine similarity dropped to ${last.cosine_similarity.toFixed(3)} after full randomization — explanation is model-dependent.`
-                : `⚠ Cosine similarity remained at ${last.cosine_similarity.toFixed(3)} after full randomization — explanation may not depend on model parameters.`}
+                ? `✓ Косинусное сходство упало до ${last.cosine_similarity.toFixed(3)} после полной рандомизации — объяснение зависит от модели.`
+                : `⚠ Косинусное сходство осталось на уровне ${last.cosine_similarity.toFixed(3)} после полной рандомизации — объяснение может не зависеть от параметров модели.`}
             </div>
           )
         })()}
       </div>
 
-      {/* ── Test 2: Data randomization ── */}
+      {/* ── Тест 2: рандомизация данных ── */}
       <div>
         <p className="text-sm font-semibold text-gray-700 mb-1">
-          Test 2 — Data randomization
+          Тест 2 — Рандомизация данных
         </p>
         <p className="text-xs text-gray-400 mb-3">
-          A fresh model was trained on <span className="font-medium">permuted labels</span> (same architecture,
-          same scaler).  Low similarity between original and scrambled-model explanations confirms
-          the method reflects what the model actually learned.
+          Новая модель обучена на <span className="font-medium">перемешанных метках</span> (та же архитектура,
+          тот же scaler). Низкое сходство между исходным и «зашумлённым» объяснениями подтверждает,
+          что метод отражает реально выученные паттерны.
         </p>
         <DataRandSummary step={sanity.data_randomization} />
       </div>
 
       <p className="text-xs text-gray-400">
-        Reference: Adebayo et al. (2018) "Sanity Checks for Saliency Maps" (NeurIPS 2018).
-        Both tests are run with {xaiMethod.toUpperCase()} using {xaiMethod === 'shap' ? '50' : '200'} perturbation samples per call.
+        Источник: Adebayo et al. (2018) «Sanity Checks for Saliency Maps» (NeurIPS 2018).
+        Оба теста запущены с {xaiMethod.toUpperCase()} ({xaiMethod === 'shap' ? '50' : '200'} perturbation samples).
       </p>
     </div>
   )

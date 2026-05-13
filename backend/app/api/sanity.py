@@ -19,7 +19,7 @@ def _require_tabular_model() -> None:
     if not models_loaded().get("tabular"):
         raise HTTPException(
             status_code=503,
-            detail="Tabular model not loaded. Run scripts/train_tabular_model.py first.",
+            detail="Табличная модель не загружена. Запустите scripts/train_tabular_model.py.",
         )
 
 
@@ -27,41 +27,41 @@ def _parse_csv(contents: bytes, expected_features: list[str]) -> np.ndarray:
     try:
         df = pd.read_csv(io.BytesIO(contents))
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not parse CSV: {exc}")
+        raise HTTPException(status_code=400, detail=f"Не удалось распарсить CSV: {exc}")
     if df.empty:
-        raise HTTPException(status_code=400, detail="CSV file is empty.")
+        raise HTTPException(status_code=400, detail="CSV-файл пустой.")
     missing = [f for f in expected_features if f not in df.columns]
     if missing:
         raise HTTPException(
             status_code=400,
             detail=(
-                f"CSV is missing {len(missing)} required feature column(s): "
+                f"В CSV отсутствует {len(missing)} обязательных столбцов: "
                 f"{missing[:5]}{'...' if len(missing) > 5 else ''}."
             ),
         )
     try:
         x = df[expected_features].iloc[0].to_numpy(dtype=np.float32)
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Could not convert CSV values to float: {exc}")
+        raise HTTPException(status_code=400, detail=f"Не удалось привести значения CSV к float: {exc}")
     if np.any(np.isnan(x)):
-        raise HTTPException(status_code=400, detail="CSV row contains NaN values.")
+        raise HTTPException(status_code=400, detail="Строка CSV содержит NaN-значения.")
     return x
 
 
 @router.post("/sanity-checks")
 async def sanity_checks(
     file: Optional[UploadFile] = File(None),
-    sync: bool = Query(default=False, description="Run synchronously (no Celery required)"),
+    sync: bool = Query(default=False, description="Синхронный режим (без Celery)"),
 ) -> Union[SanityResponse, TaskSubmitResponse]:
     _require_tabular_model()
     feature_names = get_feature_names()
 
     if file is not None:
         if file.filename and not file.filename.endswith(".csv"):
-            raise HTTPException(status_code=400, detail="Only CSV files are supported.")
+            raise HTTPException(status_code=400, detail="Поддерживаются только CSV-файлы.")
         contents = await file.read()
         if not contents:
-            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+            raise HTTPException(status_code=400, detail="Загруженный файл пустой.")
         x_raw = _parse_csv(contents, feature_names)
     else:
         data = load_breast_cancer()

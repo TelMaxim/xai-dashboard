@@ -125,8 +125,8 @@ export interface ImageSanityResult {
 
 export interface GlobalSHAPResult {
   feature_names: string[]
-  shap_matrix: number[][]      // (n_samples, n_features)
-  feature_matrix: number[][]   // raw values for beeswarm coloring
+  shap_matrix: number[][]      // (n_samples, n_features) — матрица SHAP
+  feature_matrix: number[][]   // сырые значения для цветовой кодировки beeswarm
   expected_value: number
   n_samples: number
   predicted_class: string
@@ -154,7 +154,7 @@ export interface TaskStatus {
   error?: string
 }
 
-// ── Async submit (Celery) ────────────────────────────────────────────────────
+// ── Асинхронная отправка задач (Celery) ──────────────────────────────────────
 
 export async function submitTabular(file?: File): Promise<TaskSubmit> {
   if (file) {
@@ -256,7 +256,7 @@ export async function pollTask(taskId: string): Promise<TaskStatus> {
   return data
 }
 
-// ── Sync fallbacks (?sync=true) ──────────────────────────────────────────────
+// ── Синхронные запросы (?sync=true) ──────────────────────────────────────────
 
 export async function analyzeTabular(file?: File): Promise<TabularResult> {
   if (file) {

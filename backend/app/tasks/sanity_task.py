@@ -11,7 +11,7 @@ def run_sanity_checks(self, x_raw_list: list) -> dict:
     x_raw = np.array(x_raw_list, dtype=np.float32)
     adapter = get_tabular_adapter()
 
-    self.update_state(state="PROGRESS", meta={"stage": "Running prediction"})
+    self.update_state(state="PROGRESS", meta={"stage": "Выполнение предсказания"})
     probs = adapter.predict_proba(x_raw.reshape(1, -1))[0]
     pred_class = int(probs.argmax())
 

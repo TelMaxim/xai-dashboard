@@ -9,7 +9,7 @@ interface Props {
 }
 
 export default function FeatureChart({ features, title }: Props) {
-  // Взять топ-N по абсолютной важности (бэкенд уже сортирует), развернуть для top-at-top отображения 
+  // Берём топ-N по абсолютной важности (бэкенд уже сортирует), разворачиваем для отображения важнейших вверху
   const displayed = features.slice(0, MAX_FEATURES).reverse()
 
   const colors = displayed.map((f) => (f.importance >= 0 ? '#22c55e' : '#ef4444'))

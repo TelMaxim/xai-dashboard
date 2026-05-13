@@ -1,10 +1,10 @@
 """
-Unit tests for pure metric-logic functions across all XAI services.
+Юнит-тесты для чистых метрических функций всех XAI-сервисов.
 
-These tests import only from app.utils.metrics (numpy + scipy only) and the
-benchmark.py script helpers (stdlib only).  No torch/shap/lime required.
+Импортируют только из app.utils.metrics (numpy + scipy) и
+вспомогательных функций benchmark.py (только stdlib). Torch/shap/lime не нужны.
 
-Run: pytest tests/test_metrics.py -v
+Запуск: pytest tests/test_metrics.py -v
 """
 from __future__ import annotations
 
@@ -155,7 +155,7 @@ class TestFaithfulnessBaseline:
 
     def test_unknown_strategy_raises(self):
         from app.utils.metrics import faithfulness_baseline
-        with pytest.raises(ValueError, match="Unknown baseline"):
+        with pytest.raises(ValueError, match="Неизвестная стратегия baseline"):
             faithfulness_baseline("invalid", self._X, self._BG, self._RNG)
 
 
@@ -212,16 +212,16 @@ class TestSanityConstants:
         assert cos == pytest.approx(-1.0, abs=1e-5)
 
     def test_step_labels_count(self):
-        # Cascade must have exactly 4 steps: Original + 3 randomization levels
+        # Каскад должен иметь ровно 4 шага: оригинал + 3 уровня рандомизации
         STEP_LABELS = [
-            "Original",
-            "Output layer (32\u21922) randomized",
-            "Hidden layers 2 & output randomized",
-            "All layers randomized",
+            "Оригинал",
+            "Выходной слой (32->2) рандомизирован",
+            "Скрытые слои 2 и выход рандомизированы",
+            "Все слои рандомизированы",
         ]
         assert len(STEP_LABELS) == 4
-        assert STEP_LABELS[0] == "Original"
-        assert "randomized" in STEP_LABELS[-1].lower()
+        assert STEP_LABELS[0] == "Оригинал"
+        assert "рандомизирован" in STEP_LABELS[-1].lower()
 
 
 # ── Benchmark CLI helpers ─────────────────────────────────────────────────────

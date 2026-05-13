@@ -1,26 +1,27 @@
 """
-Sanity checks for SHAP and LIME (Adebayo et al. 2018).
+Проверка адекватности объяснений SHAP и LIME (Adebayo et al. 2018).
 
-Two tests are performed:
+Выполняются два теста:
 
-  Parameter randomization (cascade)
-    Progressively re-initialize the MLP's layers from output to input using
-    Kaiming uniform / uniform bias.  At each step, compute SHAP and LIME on
-    the modified model and measure similarity to the original explanations.
-    An explanation method that is truly model-dependent should show decreasing
-    similarity as more layers are randomized.
+  Рандомизация параметров (каскад)
+    Последовательно реинициализируем слои MLP от выхода к входу методом
+    Kaiming uniform / равномерная инициализация смещений. На каждом шаге
+    вычисляем SHAP и LIME на изменённой модели и измеряем сходство с
+    исходными объяснениями. Метод, действительно зависящий от модели, должен
+    показывать снижение сходства по мере рандомизации всё большего числа слоёв.
 
-    Cascade steps for our 3-layer MLP (30→64→32→2):
-      0  Original (baseline)
-      1  Output layer (32→2) re-initialized
-      2  Hidden layer 2 (64→32) also re-initialized
-      3  All layers re-initialized
+    Шаги каскада для MLP с 3 слоями (30->64->32->2):
+      0  Оригинал (базовый уровень)
+      1  Выходной слой (32->2) реинициализирован
+      2  Скрытый слой 2 (64->32) также реинициализирован
+      3  Все слои реинициализированы
 
-  Data randomization
-    Train a fresh model on label-permuted breast_cancer data (same architecture
-    + scaler from the original).  Compute SHAP and LIME on the scrambled model
-    and compare to the original explanations.  Low similarity confirms that the
-    explanation method is sensitive to what the model has actually learned.
+  Рандомизация данных
+    Обучаем новую модель на данных breast_cancer с перемешанными метками
+    (та же архитектура и скейлер, что у оригинала). Вычисляем SHAP и LIME
+    на этой «испорченной» модели и сравниваем с оригинальными объяснениями.
+    Низкое сходство подтверждает, что метод чувствителен к тому, что
+    модель реально выучила.
 """
 import copy
 from collections.abc import Callable
@@ -41,27 +42,27 @@ from app.services.adapters.pytorch_adapter import PyTorchTabularAdapter
 _CLASS_NAMES = ["malignant", "benign"]
 SANITY_SEED = 42
 
-# Indices of layers WITH learnable parameters inside model.net (output → input)
+# Индексы слоёв с обучаемыми параметрами внутри model.net (от выхода к входу)
 _PARAM_LAYER_INDICES = [4, 2, 0]
 _STEP_LABELS = [
-    "Original",
-    "Output layer (32→2) randomized",
-    "Hidden layers 2 & output randomized",
-    "All layers randomized",
+    "Оригинал",
+    "Выходной слой (32->2) рандомизирован",
+    "Скрытые слои 2 и выход рандомизированы",
+    "Все слои рандомизированы",
 ]
 
-# Fewer samples → faster; acceptable for sanity checks
+# Меньше выборок -> быстрее; достаточно для проверки адекватности
 _SHAP_NSAMPLES = 50
 _LIME_NSAMPLES = 200
 
-# Cached SHAP backgrounds keyed by adapter id
+# Кэш фоновых данных SHAP по id адаптера
 _shap_bg_cache: dict[int, Any] = {}
 
 
 def _get_shap_bg(adapter: PyTorchTabularAdapter) -> Any:
     key = id(adapter)
     if key not in _shap_bg_cache:
-        np.random.seed(SANITY_SEED)  # kmeans uses numpy global state
+        np.random.seed(SANITY_SEED)  # kmeans использует глобальное состояние numpy
         _shap_bg_cache[key] = shap.kmeans(adapter.get_background_data(), 10)
     return _shap_bg_cache[key]
 
@@ -73,7 +74,7 @@ def _shap_once(x_raw: np.ndarray, adapter: PyTorchTabularAdapter, pred_class: in
         return adapter.predict_proba(X)[:, pred_class]
 
     explainer = shap.KernelExplainer(_predict, shap_bg)
-    np.random.seed(SANITY_SEED)  # SHAP reads numpy global state at call time, not construction
+    np.random.seed(SANITY_SEED)  # SHAP читает глобальное состояние numpy в момент вызова, не при создании
     raw = explainer.shap_values(x_raw.reshape(1, -1), nsamples=_SHAP_NSAMPLES, silent=True)
     arr = np.asarray(raw)
     return (arr[0] if arr.ndim == 2 else arr).astype(np.float32)
@@ -123,8 +124,8 @@ def _compare(label: str, orig: np.ndarray, other: np.ndarray, k: int = 5) -> Cas
 
 
 def _reinit_layer(layer: nn.Linear, seed: int = SANITY_SEED) -> None:
-    """Kaiming uniform weight init (default PyTorch Linear init)."""
-    torch.manual_seed(seed)  # pin PyTorch RNG so weights are reproducible
+    """Инициализация весов методом Kaiming uniform (стандартная для nn.Linear в PyTorch)."""
+    torch.manual_seed(seed)  # фиксируем RNG PyTorch для воспроизводимости весов
     nn.init.kaiming_uniform_(layer.weight, a=np.sqrt(5))
     if layer.bias is not None:
         fan_in, _ = nn.init._calculate_fan_in_and_fan_out(layer.weight)
@@ -133,7 +134,7 @@ def _reinit_layer(layer: nn.Linear, seed: int = SANITY_SEED) -> None:
 
 
 def _train_scrambled_model(adapter: PyTorchTabularAdapter, rng: np.random.Generator) -> TabularMLP:
-    """Train a fresh MLP on label-permuted breast_cancer (same scaler as original)."""
+    """Обучаем новый MLP на breast_cancer с перемешанными метками (тот же скейлер, что у оригинала)."""
     data = load_breast_cancer()
     X = data.data.astype(np.float32)
     y = data.target.copy()
@@ -142,7 +143,7 @@ def _train_scrambled_model(adapter: PyTorchTabularAdapter, rng: np.random.Genera
 
     X_scaled = adapter._scaler.transform(X).astype(np.float32)
 
-    torch.manual_seed(SANITY_SEED)  # covers both weight init and training-loop randperm
+    torch.manual_seed(SANITY_SEED)  # охватывает инициализацию весов и randperm в цикле обучения
     scrambled = TabularMLP(input_dim=X.shape[1])
     optimizer = torch.optim.Adam(scrambled.parameters(), lr=1e-3)
     criterion = nn.CrossEntropyLoss()
@@ -151,7 +152,7 @@ def _train_scrambled_model(adapter: PyTorchTabularAdapter, rng: np.random.Genera
     y_t = torch.from_numpy(y)
 
     scrambled.train()
-    for _ in range(50):  # 50 epochs — enough to overfit scrambled labels
+    for _ in range(50):  # 50 эпох — достаточно для переобучения на перемешанных метках
         perm = torch.randperm(len(X_t))
         for i in range(0, len(X_t), 32):
             idx = perm[i: i + 32]
@@ -174,17 +175,17 @@ def compute_sanity(
         if on_stage:
             on_stage(name)
 
-    # ── Original explanations (baseline for all comparisons) ────────────────
-    _stage("Computing original SHAP explanation")
+    # ── Исходные объяснения (база для всех сравнений) ───────────────────────
+    _stage("Вычисление исходного объяснения SHAP")
     orig_shap = _shap_once(x_raw, adapter, pred_class)
-    _stage("Computing original LIME explanation")
+    _stage("Вычисление исходного объяснения LIME")
     orig_lime = _lime_once(x_raw, adapter, pred_class)
 
-    # Step 0 is always perfect similarity (explanation vs itself)
-    baseline_step_shap = CascadeStep(label="Original", cosine_similarity=1.0, spearman_correlation=1.0, top5_overlap=1.0)
-    baseline_step_lime = CascadeStep(label="Original", cosine_similarity=1.0, spearman_correlation=1.0, top5_overlap=1.0)
+    # Шаг 0 всегда имеет идеальное сходство (объяснение сравнивается с самим собой)
+    baseline_step_shap = CascadeStep(label="Оригинал", cosine_similarity=1.0, spearman_correlation=1.0, top5_overlap=1.0)
+    baseline_step_lime = CascadeStep(label="Оригинал", cosine_similarity=1.0, spearman_correlation=1.0, top5_overlap=1.0)
 
-    # ── Parameter randomization cascade ─────────────────────────────────────
+    # ── Каскад рандомизации параметров ──────────────────────────────────────
     rand_model = copy.deepcopy(adapter._model)
     rand_model.eval()
 
@@ -198,26 +199,26 @@ def compute_sanity(
         label = _STEP_LABELS[step_i + 1]
         rand_adapter = adapter.clone_with_model(rand_model)
 
-        _stage(f"Parameter randomization — SHAP ({step_i + 1}/{n_steps}): {label}")
+        _stage(f"Рандомизация параметров — SHAP ({step_i + 1}/{n_steps}): {label}")
         rand_shap = _shap_once(x_raw, rand_adapter, pred_class)
         cascade_shap.append(_compare(label, orig_shap, rand_shap))
 
-        _stage(f"Parameter randomization — LIME ({step_i + 1}/{n_steps}): {label}")
+        _stage(f"Рандомизация параметров — LIME ({step_i + 1}/{n_steps}): {label}")
         rand_lime = _lime_once(x_raw, rand_adapter, pred_class)
         cascade_lime.append(_compare(label, orig_lime, rand_lime))
 
-    # ── Data randomization ───────────────────────────────────────────────────
-    _stage("Training model on permuted labels")
+    # ── Рандомизация данных ──────────────────────────────────────────────────
+    _stage("Обучение модели на перемешанных метках")
     scrambled_model = _train_scrambled_model(adapter, rng)
     scrambled_adapter = adapter.clone_with_model(scrambled_model)
 
-    _stage("Data randomization — SHAP")
+    _stage("Рандомизация данных — SHAP")
     scr_shap = _shap_once(x_raw, scrambled_adapter, pred_class)
-    data_rand_shap = _compare("Scrambled labels", orig_shap, scr_shap)
+    data_rand_shap = _compare("Перемешанные метки", orig_shap, scr_shap)
 
-    _stage("Data randomization — LIME")
+    _stage("Рандомизация данных — LIME")
     scr_lime = _lime_once(x_raw, scrambled_adapter, pred_class)
-    data_rand_lime = _compare("Scrambled labels", orig_lime, scr_lime)
+    data_rand_lime = _compare("Перемешанные метки", orig_lime, scr_lime)
 
     return SanityResponse(
         prediction=pred_class,

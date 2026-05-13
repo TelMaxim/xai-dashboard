@@ -31,22 +31,22 @@ _TRANSFORM = transforms.Compose([
 _CAM_CLASSES = {"gradcam": GradCAM, "gradcam_pp": GradCAMPlusPlus}
 
 STAGE_NAMES = [
-    "Original",
-    "fc randomized",
-    "fc+layer4 randomized",
-    "fc+layer4+layer3 randomized",
-    "fc+layer4+3+2 randomized",
-    "All layers randomized",
+    "Оригинал",
+    "fc рандомизирован",
+    "fc+layer4 рандомизированы",
+    "fc+layer4+layer3 рандомизированы",
+    "fc+layer4+3+2 рандомизированы",
+    "Все слои рандомизированы",
 ]
 
-# New layers to reinit at each incremental stage (output-to-input cascade)
+# Новые слои для реинициализации на каждом шаге каскада (от выхода к входу)
 _INCREMENTAL_LAYERS = [
-    [],                              # Stage 0: no-op
-    ["fc"],                          # Stage 1
-    ["layer4"],                      # Stage 2
-    ["layer3"],                      # Stage 3
-    ["layer2"],                      # Stage 4
-    ["layer1", "conv1", "bn1"],      # Stage 5
+    [],                              # Шаг 0: без изменений
+    ["fc"],                          # Шаг 1
+    ["layer4"],                      # Шаг 2
+    ["layer3"],                      # Шаг 3
+    ["layer2"],                      # Шаг 4
+    ["layer1", "conv1", "bn1"],      # Шаг 5
 ]
 
 
@@ -140,7 +140,7 @@ def run_image_sanity_cascade(
     img_np = np.array(img_resized, dtype=np.float32) / 255.0
     input_tensor: torch.Tensor = _TRANSFORM(img_resized).unsqueeze(0)
 
-    # Independent copy — never touches the shared cached model
+    # Независимая копия — не затрагивает общую кэшированную модель
     model = copy.deepcopy(get_image_model())
     model.eval()
 
@@ -179,7 +179,7 @@ def run_image_sanity_cascade(
         heatmaps_b64.append(_heatmap_to_base64(img_np, heatmap))
 
     logger.info(
-        "Image sanity: method=%s layer=%s ssim=%s",
+        "Sanity изображения: method=%s layer=%s ssim=%s",
         method, target_layer, [round(v, 3) for v in ssim_vals],
     )
 
